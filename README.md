@@ -1,5 +1,7 @@
 # Aurelia — Interactive 3D Reserve Whisky Experience
 
+https://aureliawhiskey.vercel.app/
+
 An interactive luxury product showcase for the **Aurelia Reserve Collection**, built with **Next.js 16**, **React 19**, **Tailwind CSS v4**, and **React Three Fiber / Three.js**.
 
 The experience pairs a persistent, scroll-choreographed 3D crystal decanter with procedural PBR label textures, studio softbox lighting, an exploded anatomy view, and a live bespoke bottle customizer.
