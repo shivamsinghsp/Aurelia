@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { BaseCausticUniforms, LiquidUniforms } from '@/lib/liquid-shader';
 
 export type CaskId = 'amber' | 'sherry' | 'bourbon';
 export type CapFinishId = 'gold' | 'obsidian' | 'copper';
@@ -10,6 +11,9 @@ export interface CaskOption {
   shortName: string;
   caskLabel: string;
   liquidColor: string;
+  deepColor: string;
+  coreColor: string;
+  rimColor: string;
   emissiveColor: string;
   swatchColor: string;
   glowColor: string;
@@ -51,9 +55,12 @@ export const CASK_OPTIONS: CaskOption[] = [
     name: 'Amber Reserve',
     shortName: 'Amber',
     caskLabel: 'FRENCH OAK • ALLIER',
-    liquidColor: '#c45b0e',
-    emissiveColor: '#7a2f03',
-    swatchColor: 'linear-gradient(135deg, #e07b1f 0%, #8f3906 100%)',
+    liquidColor: '#7a2504',
+    deepColor: '#1f0701',
+    coreColor: '#d9720e',
+    rimColor: '#ffd27a',
+    emissiveColor: '#6b2202',
+    swatchColor: 'linear-gradient(135deg, #e07b1f 0%, #6e2204 100%)',
     glowColor: '#d97706',
     abv: '43.2%',
   },
@@ -62,9 +69,12 @@ export const CASK_OPTIONS: CaskOption[] = [
     name: 'Crimson Sherry',
     shortName: 'Sherry',
     caskLabel: 'OLOROSO SHERRY CASK',
-    liquidColor: '#8e1f14',
-    emissiveColor: '#520a04',
-    swatchColor: 'linear-gradient(135deg, #b83224 0%, #4d0a04 100%)',
+    liquidColor: '#5c0911',
+    deepColor: '#160103',
+    coreColor: '#b81d2a',
+    rimColor: '#ff7f7f',
+    emissiveColor: '#48060c',
+    swatchColor: 'linear-gradient(135deg, #b83224 0%, #3b0409 100%)',
     glowColor: '#b91c1c',
     abv: '46.0%',
   },
@@ -73,9 +83,12 @@ export const CASK_OPTIONS: CaskOption[] = [
     name: 'Golden Highland',
     shortName: 'Highland',
     caskLabel: 'FIRST-FILL BOURBON',
-    liquidColor: '#d9981e',
-    emissiveColor: '#7c5105',
-    swatchColor: 'linear-gradient(135deg, #f1bc46 0%, #996408 100%)',
+    liquidColor: '#914d06',
+    deepColor: '#241101',
+    coreColor: '#ebae24',
+    rimColor: '#ffe794',
+    emissiveColor: '#6b3e04',
+    swatchColor: 'linear-gradient(135deg, #f1bc46 0%, #7d4804 100%)',
     glowColor: '#eab308',
     abv: '44.5%',
   },
@@ -162,6 +175,8 @@ export interface BottleRigHandles {
   liquidGroup: THREE.Group;
   liquidSurface: THREE.Mesh;
   liquidMesh: THREE.Mesh;
+  liquidUniforms: LiquidUniforms;
+  baseUniforms: BaseCausticUniforms;
   capGroup: THREE.Group;
   corkGroup: THREE.Group;
   collarGroup: THREE.Group;

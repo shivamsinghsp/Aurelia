@@ -1,25 +1,41 @@
 'use client';
 
 import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
   createBackLabelTexture,
   createCapMedallionTexture,
+  createCorkTextures,
   createFrontLabelTextures,
+  createNeckFoilTextures,
+  createParticleSprite,
+  createPlinthTopTexture,
 } from '@/lib/label-texture';
+import {
+  createBaseCausticMaterial,
+  createBaseCausticUniforms,
+  createGlassFresnelMaterial,
+  createLiquidBodyMaterial,
+  createLiquidSurfaceMaterial,
+  createLiquidUniforms,
+  createMeniscusDiscGeometry,
+  createPlinthCausticMaterial,
+} from '@/lib/liquid-shader';
 import {
   getCapOption,
   getCaskOption,
   type BottleRigHandles,
   type CustomizationConfig,
 } from '@/lib/types';
+import { useSceneStore } from '@/store/scene-store';
 
 export const BOTTLE_DIMS = {
   baseBottomY: -1.65,
   baseInnerTopY: -1.24,
   bodyRadius: 0.78,
   liquidBottomY: -1.22,
-  liquidMaxHeight: 1.48,
+  liquidMaxY: 0.68,
   labelY: -0.35,
   labelHeight: 1.12,
   shoulderTopY: 0.66,
@@ -34,6 +50,7 @@ interface BottleModelProps {
   customization: CustomizationConfig;
   onReady: (handles: BottleRigHandles) => void;
   onCapClick: () => void;
+  onBottleSwirl: () => void;
   onHoverPart: (part: string | null) => void;
 }
 
@@ -41,10 +58,12 @@ export function BottleModel({
   customization,
   onReady,
   onCapClick,
+  onBottleSwirl,
   onHoverPart,
 }: BottleModelProps) {
   const cask = getCaskOption(customization.caskId);
   const capFinish = getCapOption(customization.capId);
+  const reduceMotion = useSceneStore((s) => s.reduceMotion);
 
   // Build all procedural 3D geometries once
   const geometries = useMemo(() => {
@@ -98,23 +117,29 @@ export function BottleModel({
     const glassBase = new THREE.LatheGeometry(baseProfile, 72);
     glassBase.computeVertexNormals();
 
-    // 3. Liquid silhouette shifted so local y = 0 sits at the bottle's inner floor (-1.22)
-    //    Scaling liquidGroup.scale.y therefore fills strictly from the bottom up!
+    // 3. Open-topped liquid silhouette matching the exact inner glass contour
+    //    (bottle-local coords -1.22 -> +0.82, NO flat closing cap at top!)
+    //    The GLSL shader clips along the sloshing gravity plane and the curved
+    //    meniscus disc seals mathematically against innerRadiusAtY(planeY).
     const liquidProfile: THREE.Vector2[] = [
-      new THREE.Vector2(0.0, 0.0),
-      new THREE.Vector2(0.715, 0.0),
-      new THREE.Vector2(0.735, 0.08),
-      new THREE.Vector2(0.742, 0.6),
-      new THREE.Vector2(0.745, 1.32),
-      new THREE.Vector2(0.735, 1.46),
-      new THREE.Vector2(0.71, 1.48),
-      new THREE.Vector2(0.0, 1.48),
+      new THREE.Vector2(0.0, -1.22),
+      new THREE.Vector2(0.7, -1.22),
+      new THREE.Vector2(0.742, -1.16),
+      new THREE.Vector2(0.758, -1.02),
+      new THREE.Vector2(0.764, 0.25),
+      new THREE.Vector2(0.752, 0.36),
+      new THREE.Vector2(0.71, 0.46),
+      new THREE.Vector2(0.625, 0.545),
+      new THREE.Vector2(0.495, 0.62),
+      new THREE.Vector2(0.345, 0.69),
+      new THREE.Vector2(0.255, 0.75),
+      new THREE.Vector2(0.222, 0.82),
     ];
-    const liquid = new THREE.LatheGeometry(liquidProfile, 72);
+    const liquid = new THREE.LatheGeometry(liquidProfile, 96);
     liquid.computeVertexNormals();
 
-    // 4. Curved meniscus surface sitting on top of liquid
-    const liquidSurface = new THREE.CylinderGeometry(0.715, 0.728, 0.025, 64);
+    // 4. High-res unit disc deformed in GLSL to form a glossy capillary meniscus
+    const liquidSurface = createMeniscusDiscGeometry(72, 22);
 
     // 5. Front & Back cylindrical arc labels (distort-free UVs, centered facing +Z and -Z)
     const frontTheta = Math.PI * 0.68; // ~122° wrap
@@ -148,10 +173,6 @@ export function BottleModel({
     const neckBandBottom = new THREE.TorusGeometry(0.274, 0.018, 18, 64);
     neckBandBottom.rotateX(Math.PI / 2);
 
-    // Subtle glass shoulder ring highlight
-    const shoulderRing = new THREE.TorusGeometry(0.32, 0.008, 12, 64);
-    shoulderRing.rotateX(Math.PI / 2);
-
     // 7. Natural cork stopper
     const corkBody = new THREE.CylinderGeometry(0.196, 0.186, 0.34, 48);
 
@@ -174,11 +195,31 @@ export function BottleModel({
 
     const capMedallion = new THREE.CylinderGeometry(0.265, 0.265, 0.012, 64);
 
-    // 9. Luxury obsidian pedestal plinth + inlaid gold rim + soft amber glow disc
+    // Subtle inner glass clarity motes geometry (24 tiny light specks inside the liquid)
+    const moteCount = 24;
+    const motePos = new Float32Array(moteCount * 3);
+    let seed = 7717;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let i = 0; i < moteCount; i++) {
+      const r = Math.sqrt(rand()) * 0.56;
+      const a = rand() * Math.PI * 2;
+      motePos[i * 3] = Math.cos(a) * r;
+      motePos[i * 3 + 1] = -1.06 + rand() * 1.32;
+      motePos[i * 3 + 2] = Math.sin(a) * r;
+    }
+    const liquidMotes = new THREE.BufferGeometry();
+    liquidMotes.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+
+    // 9. Luxury obsidian pedestal plinth + brushed slate top + animated caustic disc
     const plinthBody = new THREE.CylinderGeometry(1.18, 1.28, 0.18, 72);
+    const plinthTop = new THREE.CircleGeometry(1.178, 72);
+    plinthTop.rotateX(-Math.PI / 2);
     const plinthRim = new THREE.TorusGeometry(1.185, 0.012, 16, 96);
     plinthRim.rotateX(Math.PI / 2);
-    const causticDisc = new THREE.CircleGeometry(0.95, 64);
+    const causticDisc = new THREE.CircleGeometry(1.06, 64);
     causticDisc.rotateX(-Math.PI / 2);
 
     return {
@@ -186,17 +227,18 @@ export function BottleModel({
       glassBase,
       liquid,
       liquidSurface,
+      liquidMotes,
       frontLabel,
       backLabel,
       neckSleeve,
       neckBandTop,
       neckBandBottom,
-      shoulderRing,
       corkBody,
       capBody,
       capTrimRing,
       capMedallion,
       plinthBody,
+      plinthTop,
       plinthRim,
       causticDisc,
     };
@@ -244,34 +286,64 @@ export function BottleModel({
     [customization.capId]
   );
 
-  // Subtle radial glow caustic texture beneath crystal base
-  const causticTexture = useMemo(() => {
-    const size = 256;
-    const canvas = document.createElement('canvas');
-    canvas.width = size;
-    canvas.height = size;
-    const ctx = canvas.getContext('2d')!;
-    const g = ctx.createRadialGradient(size / 2, size / 2, 10, size / 2, size / 2, size / 2);
-    g.addColorStop(0, 'rgba(255, 190, 90, 0.72)');
-    g.addColorStop(0.45, 'rgba(205, 105, 22, 0.32)');
-    g.addColorStop(0.8, 'rgba(130, 50, 8, 0.08)');
-    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, size, size);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.needsUpdate = true;
-    return tex;
+  // Tactile procedural textures (Portuguese cork, fluted embossed neck foil, brushed slate plinth)
+  const corkTextures = useMemo(() => createCorkTextures(), []);
+  const neckFoilTextures = useMemo(
+    () => createNeckFoilTextures(capFinish.accentColor),
+    [capFinish.accentColor]
+  );
+  const plinthTopTexture = useMemo(() => createPlinthTopTexture(), []);
+  const moteSprite = useMemo(() => createParticleSprite(), []);
+
+  // Build custom GLSL liquid, crystal base caustic, plinth caustic & Fresnel shaders once
+  const shaders = useMemo(() => {
+    const initial = getCaskOption('amber');
+    const palette = {
+      deep: initial.deepColor,
+      mid: initial.liquidColor,
+      core: initial.coreColor,
+      rim: initial.rimColor,
+    };
+    const uniforms = createLiquidUniforms(palette);
+    const baseUniforms = createBaseCausticUniforms(palette);
+    return {
+      uniforms,
+      baseUniforms,
+      liquidBodyMat: createLiquidBodyMaterial(uniforms),
+      liquidSurfaceMat: createLiquidSurfaceMaterial(uniforms),
+      glassFresnelMat: createGlassFresnelMaterial(),
+      baseCausticMat: createBaseCausticMaterial(baseUniforms),
+      plinthCausticMat: createPlinthCausticMaterial(baseUniforms),
+    };
   }, []);
 
-  // Dispose geometries & textures safely on change/unmount
+  // Update liquid & caustic color palettes smoothly when user switches cask expression
+  useEffect(() => {
+    shaders.uniforms.uDeepColor.value.set(cask.deepColor);
+    shaders.uniforms.uMidColor.value.set(cask.liquidColor);
+    shaders.uniforms.uCoreColor.value.set(cask.coreColor);
+    shaders.uniforms.uRimColor.value.set(cask.rimColor);
+    shaders.baseUniforms.uDeepColor.value.set(cask.deepColor);
+    shaders.baseUniforms.uCoreColor.value.set(cask.coreColor);
+    shaders.baseUniforms.uRimColor.value.set(cask.rimColor);
+  }, [shaders, cask.deepColor, cask.liquidColor, cask.coreColor, cask.rimColor]);
+
+  // Dispose geometries, shaders & textures safely on change/unmount
   useEffect(() => {
     return () => {
       Object.values(geometries).forEach((g) => g.dispose());
-      causticTexture.dispose();
+      shaders.liquidBodyMat.dispose();
+      shaders.liquidSurfaceMat.dispose();
+      shaders.glassFresnelMat.dispose();
+      shaders.baseCausticMat.dispose();
+      shaders.plinthCausticMat.dispose();
+      corkTextures.dispose();
+      plinthTopTexture.dispose();
+      moteSprite.dispose();
     };
-  }, [geometries, causticTexture]);
+  }, [geometries, shaders, corkTextures, plinthTopTexture, moteSprite]);
 
+  useEffect(() => () => neckFoilTextures.dispose(), [neckFoilTextures]);
   useEffect(() => () => frontTextures.dispose(), [frontTextures]);
   useEffect(() => () => backTexture.dispose(), [backTexture]);
   useEffect(() => () => medallionTexture.dispose(), [medallionTexture]);
@@ -282,6 +354,7 @@ export function BottleModel({
   const liquidGroupRef = useRef<THREE.Group>(null);
   const liquidSurfaceRef = useRef<THREE.Mesh>(null);
   const liquidMeshRef = useRef<THREE.Mesh>(null);
+  const liquidMotesRef = useRef<THREE.Points>(null);
   const capGroupRef = useRef<THREE.Group>(null);
   const corkGroupRef = useRef<THREE.Group>(null);
   const collarGroupRef = useRef<THREE.Group>(null);
@@ -291,6 +364,11 @@ export function BottleModel({
   const glassBaseRef = useRef<THREE.Mesh>(null);
   const glowLightRef = useRef<THREE.PointLight>(null);
   const plinthGroupRef = useRef<THREE.Group>(null);
+
+  useFrame((state) => {
+    if (!liquidMotesRef.current || reduceMotion) return;
+    liquidMotesRef.current.rotation.y = state.clock.elapsedTime * 0.12;
+  });
 
   useEffect(() => {
     if (
@@ -315,6 +393,8 @@ export function BottleModel({
         liquidGroup: liquidGroupRef.current,
         liquidSurface: liquidSurfaceRef.current,
         liquidMesh: liquidMeshRef.current,
+        liquidUniforms: shaders.uniforms,
+        baseUniforms: shaders.baseUniforms,
         capGroup: capGroupRef.current,
         corkGroup: corkGroupRef.current,
         collarGroup: collarGroupRef.current,
@@ -326,7 +406,7 @@ export function BottleModel({
         plinthGroup: plinthGroupRef.current,
       });
     }
-  }, [onReady]);
+  }, [onReady, shaders.uniforms, shaders.baseUniforms]);
 
   return (
     <group ref={rootRef} name="aurelia-root">
@@ -342,85 +422,74 @@ export function BottleModel({
 
       {/* Bottle Assembly */}
       <group ref={bottleRef} name="bottle-assembly">
-        {/* 1. Golden Whisky Liquid (pivoted at inner floor y = -1.22 so scale.y fills bottom->top) */}
+        {/* 1. Optical Beer-Lambert Wine / Whisky Liquid + Curved Capillary Meniscus */}
         <group
           ref={liquidGroupRef}
-          position={[0, BOTTLE_DIMS.liquidBottomY, 0]}
-          scale={[1, 0.88, 1]}
+          position={[0, 0, 0]}
           name="liquid-group"
         >
           <mesh
             ref={liquidMeshRef}
             geometry={geometries.liquid}
+            material={shaders.liquidBodyMat}
             renderOrder={1}
             name="liquid"
+            onClick={(e) => {
+              e.stopPropagation();
+              onBottleSwirl();
+            }}
             onPointerOver={(e) => {
               e.stopPropagation();
-              onHoverPart('Spirit • Aged 12 Years');
+              onHoverPart('Click to Swirl Spirit');
             }}
             onPointerOut={() => onHoverPart(null)}
-          >
-            <meshPhysicalMaterial
-              color={cask.liquidColor}
-              emissive={cask.emissiveColor}
-              emissiveIntensity={0.62}
-              roughness={0.12}
-              metalness={0.05}
-              clearcoat={0.9}
-              clearcoatRoughness={0.08}
-              reflectivity={0.9}
-              transparent
-              opacity={0.93}
-            />
-          </mesh>
+          />
 
-          {/* Glistening top liquid meniscus */}
+          {/* Seamless GLSL curved meniscus cap (shares exact plane & wave math) */}
           <mesh
             ref={liquidSurfaceRef}
             geometry={geometries.liquidSurface}
-            position={[0, BOTTLE_DIMS.liquidMaxHeight - 0.012, 0]}
+            material={shaders.liquidSurfaceMat}
             renderOrder={2}
+            frustumCulled={false}
+            raycast={() => null}
             name="liquid-surface"
+          />
+
+          {/* Ultra-subtle floating clarity light specks inside backlit spirit */}
+          <points
+            ref={liquidMotesRef}
+            geometry={geometries.liquidMotes}
+            renderOrder={2}
+            raycast={() => null}
+            name="liquid-motes"
           >
-            <meshPhysicalMaterial
-              color="#ffd28a"
-              emissive={cask.glowColor}
-              emissiveIntensity={0.5}
-              roughness={0.08}
-              metalness={0.15}
-              clearcoat={1}
+            <pointsMaterial
+              map={moteSprite}
+              color={cask.rimColor}
+              size={0.032}
+              sizeAttenuation
               transparent
-              opacity={0.85}
+              opacity={0.34}
+              depthWrite={false}
+              blending={THREE.AdditiveBlending}
             />
-          </mesh>
+          </points>
         </group>
 
-        {/* 2. Solid heavy crystal glass base block */}
+        {/* 2. Solid heavy crystal glass base block with refracted caustic glow */}
         <mesh
           ref={glassBaseRef}
           geometry={geometries.glassBase}
+          material={shaders.baseCausticMat}
           renderOrder={3}
           castShadow
           receiveShadow
+          raycast={() => null}
           name="glass-base"
-        >
-          <meshPhysicalMaterial
-            color="#f5e6cf"
-            emissive={cask.emissiveColor}
-            emissiveIntensity={0.28}
-            roughness={0.08}
-            metalness={0.1}
-            clearcoat={1}
-            clearcoatRoughness={0.04}
-            reflectivity={1}
-            envMapIntensity={1.9}
-            transparent
-            opacity={0.52}
-            depthWrite={false}
-          />
-        </mesh>
+        />
 
-        {/* 3. Outer sculpted crystal glass shell */}
+        {/* 3. Ultra-clear outer sculpted crystal glass shell (no milky haze) */}
         <mesh
           ref={glassOuterRef}
           geometry={geometries.glassOuter}
@@ -428,37 +497,39 @@ export function BottleModel({
           castShadow
           receiveShadow
           name="glass"
+          onClick={(e) => {
+            e.stopPropagation();
+            onBottleSwirl();
+          }}
           onPointerOver={(e) => {
             e.stopPropagation();
-            onHoverPart('Crystal Decanter');
+            onHoverPart('Click to Swirl • Drag to Rotate');
           }}
           onPointerOut={() => onHoverPart(null)}
         >
           <meshPhysicalMaterial
-            color="#fff9f0"
-            roughness={0.05}
-            metalness={0.08}
+            color="#f5f1ea"
+            roughness={0.03}
+            metalness={0.06}
             ior={1.52}
             reflectivity={1}
             clearcoat={1}
-            clearcoatRoughness={0.03}
-            envMapIntensity={2.2}
+            clearcoatRoughness={0.02}
+            envMapIntensity={1.5}
             transparent
-            opacity={0.24}
+            opacity={0.08}
             depthWrite={false}
           />
         </mesh>
 
-        {/* Subtle shoulder ring accent */}
-        <mesh geometry={geometries.shoulderRing} position={[0, 0.72, 0]} renderOrder={5}>
-          <meshStandardMaterial
-            color={capFinish.accentColor}
-            metalness={0.9}
-            roughness={0.25}
-            transparent
-            opacity={0.55}
-          />
-        </mesh>
+        {/* 3b. Additive Fresnel rim, vertical studio strips & shoulder highlight arc */}
+        <mesh
+          geometry={geometries.glassOuter}
+          material={shaders.glassFresnelMat}
+          renderOrder={5}
+          raycast={() => null}
+          name="glass-fresnel"
+        />
 
         {/* 4. Procedural PBR Front Label (ivory/noir/emerald + metallic gold foil) */}
         <mesh
@@ -512,15 +583,17 @@ export function BottleModel({
             renderOrder={7}
             onPointerOver={(e) => {
               e.stopPropagation();
-              onHoverPart('Neck Foil Seal');
+              onHoverPart('Embossed Foil Seal');
             }}
             onPointerOut={() => onHoverPart(null)}
           >
             <meshStandardMaterial
-              color="#141417"
+              map={neckFoilTextures.map}
+              bumpMap={neckFoilTextures.bumpMap}
+              bumpScale={0.008}
               roughness={0.34}
-              metalness={0.62}
-              envMapIntensity={1.2}
+              metalness={0.68}
+              envMapIntensity={1.3}
             />
           </mesh>
           <mesh geometry={geometries.neckBandBottom} position={[0, -0.155, 0]} renderOrder={8}>
@@ -539,7 +612,7 @@ export function BottleModel({
           </mesh>
         </group>
 
-        {/* 7. Natural Cork Stopper (visible on pop/explode) */}
+        {/* 7. Natural Portuguese Cork Stopper (visible on pop/explode) */}
         <group
           ref={corkGroupRef}
           position={[0, BOTTLE_DIMS.corkY, 0]}
@@ -547,10 +620,12 @@ export function BottleModel({
         >
           <mesh geometry={geometries.corkBody} renderOrder={7} name="cork">
             <meshStandardMaterial
-              color="#9d7349"
-              roughness={0.92}
+              map={corkTextures.map}
+              bumpMap={corkTextures.bumpMap}
+              bumpScale={0.018}
+              roughness={0.94}
               metalness={0.0}
-              envMapIntensity={0.4}
+              envMapIntensity={0.35}
             />
           </mesh>
         </group>
@@ -605,7 +680,7 @@ export function BottleModel({
         </group>
       </group>
 
-      {/* 9. Floating Obsidian Display Plinth + Warm Amber Caustic Glow */}
+      {/* 9. Floating Obsidian Display Plinth + Animated Caustic Projection */}
       <group
         ref={plinthGroupRef}
         position={[0, -1.78, 0]}
@@ -619,23 +694,28 @@ export function BottleModel({
             envMapIntensity={0.8}
           />
         </mesh>
-        <mesh geometry={geometries.plinthRim} position={[0, 0.088, 0]}>
+        <mesh geometry={geometries.plinthTop} position={[0, 0.091, 0]} receiveShadow>
+          <meshStandardMaterial
+            map={plinthTopTexture}
+            roughness={0.28}
+            metalness={0.62}
+            envMapIntensity={0.9}
+          />
+        </mesh>
+        <mesh geometry={geometries.plinthRim} position={[0, 0.089, 0]}>
           <meshStandardMaterial
             color="#c9a248"
             metalness={0.95}
             roughness={0.24}
           />
         </mesh>
-        <mesh geometry={geometries.causticDisc} position={[0, 0.095, 0]} renderOrder={0}>
-          <meshBasicMaterial
-            map={causticTexture}
-            color={cask.glowColor}
-            transparent
-            opacity={0.78}
-            depthWrite={false}
-            blending={THREE.AdditiveBlending}
-          />
-        </mesh>
+        <mesh
+          geometry={geometries.causticDisc}
+          material={shaders.plinthCausticMat}
+          position={[0, 0.096, 0]}
+          renderOrder={0}
+          raycast={() => null}
+        />
       </group>
     </group>
   );

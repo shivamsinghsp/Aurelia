@@ -77,6 +77,15 @@ function BottleStage() {
     pointerYaw: 0,
     pointerPitch: 0,
     autoSpin: 0,
+    prevX: SECTION_POSES[0].bottleX,
+    prevRotY: SECTION_POSES[0].rotY,
+    prevRotX: SECTION_POSES[0].rotX,
+    prevRotZ: SECTION_POSES[0].rotZ,
+    sloshX: 0,
+    sloshZ: 0,
+    sloshVelX: 0,
+    sloshVelZ: 0,
+    waveEnergy: 0,
   });
 
   const handleReady = useCallback(
@@ -86,6 +95,13 @@ function BottleStage() {
     },
     [setIsSceneReady]
   );
+
+  const handleBottleSwirl = useCallback(() => {
+    if (reduceMotion) return;
+    animRef.current.sloshVelX += 0.95;
+    animRef.current.sloshVelZ -= 0.72;
+    animRef.current.waveEnergy = Math.max(animRef.current.waveEnergy, 0.022);
+  }, [reduceMotion]);
 
   // Pointer drag-to-orbit + gentle mouse parallax
   useEffect(() => {
@@ -205,15 +221,58 @@ function BottleStage() {
     handles.root.scale.setScalar(anim.scale);
     handles.bottle.rotation.set(anim.rotX, anim.rotY, anim.rotZ);
 
-    // Apply liquid fill strictly from the bottle floor upwards
-    const safeLiquid = clamp(anim.liquid, 0.12, 1);
-    handles.liquidGroup.scale.y = safeLiquid;
+    // Spring-damped fluid slosh physics driven by bottle rotation & lateral glide
+    const safeDt = Math.max(delta, 0.001);
+    const velX = (anim.x - anim.prevX) / safeDt;
+    const angVelY = (anim.rotY - anim.prevRotY) / safeDt;
+    const angVelZ = (anim.rotZ - anim.prevRotZ) / safeDt;
+    const angVelX = (anim.rotX - anim.prevRotX) / safeDt;
+    anim.prevX = anim.x;
+    anim.prevRotY = anim.rotY;
+    anim.prevRotX = anim.rotX;
+    anim.prevRotZ = anim.rotZ;
 
-    // Subtle slosh on meniscus surface
-    if (!reduceMotion) {
-      handles.liquidSurface.rotation.z = Math.sin(t * 1.7) * 0.025 + anim.rotZ * 0.35;
-      handles.liquidSurface.rotation.x = Math.cos(t * 1.3) * 0.02;
+    const motionSpeed = Math.abs(velX) * 0.45 + Math.abs(angVelY) * 0.35 + Math.abs(angVelZ) * 0.6;
+    if (reduceMotion) {
+      anim.sloshX = 0;
+      anim.sloshZ = 0;
+      anim.sloshVelX = 0;
+      anim.sloshVelZ = 0;
+      anim.waveEnergy = 0;
+    } else {
+      const stiffness = 26.0;
+      const damping = 3.6;
+      const impulseX = clamp((-velX * 0.09 - angVelZ * 0.35 - angVelY * 0.06) * delta, -0.18, 0.18);
+      const impulseZ = clamp((angVelX * 0.35 + angVelY * 0.05) * delta, -0.14, 0.14);
+
+      anim.sloshVelX += (-anim.sloshX * stiffness - anim.sloshVelX * damping) * delta + impulseX;
+      anim.sloshVelZ += (-anim.sloshZ * stiffness - anim.sloshVelZ * damping) * delta + impulseZ;
+      anim.sloshX = clamp(anim.sloshX + anim.sloshVelX * delta, -0.22, 0.22);
+      anim.sloshZ = clamp(anim.sloshZ + anim.sloshVelZ * delta, -0.22, 0.22);
+
+      const targetWave = clamp(motionSpeed * 0.012, 0, 0.02);
+      anim.waveEnergy = lerp(anim.waveEnergy, targetWave, clamp(delta * 5, 0, 1));
     }
+
+    // Update GLSL liquid uniforms — fills gracefully up into the rounded shoulder (above label)
+    const u = handles.liquidUniforms;
+    u.uTime.value = reduceMotion ? 0 : t;
+    u.uFillY.value = lerp(0.18, 0.45, clamp(anim.liquid, 0, 1));
+    // Counter-tilt gently with bottle roll/pitch so gravity keeps the wine level
+    u.uTilt.value.set(
+      clamp(-Math.sin(anim.rotZ) * 0.85 + anim.sloshX, -0.26, 0.26),
+      clamp(Math.sin(anim.rotX) * 0.85 + anim.sloshZ, -0.26, 0.26)
+    );
+    u.uWaveAmp.value = reduceMotion ? 0.002 : 0.0055 + anim.waveEnergy;
+    u.uBacklightPos.value.set(
+      handles.root.position.x,
+      handles.root.position.y - 0.35,
+      handles.root.position.z - 2.4
+    );
+
+    // Keep crystal base & plinth caustic light synced with liquid rotation
+    handles.baseUniforms.uTime.value = reduceMotion ? 0 : t;
+    handles.baseUniforms.uBottleYaw.value = anim.rotY;
 
     // Cap pop & twist sequence (duration ~2.0s)
     const popElapsed = t - anim.capPopTime;
@@ -269,6 +328,7 @@ function BottleStage() {
         customization={customization}
         onReady={handleReady}
         onCapClick={triggerCapPop}
+        onBottleSwirl={handleBottleSwirl}
         onHoverPart={setHoveredPart}
       />
 

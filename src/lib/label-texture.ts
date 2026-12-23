@@ -488,3 +488,213 @@ export function createParticleSprite(): THREE.CanvasTexture {
   texture.needsUpdate = true;
   return texture;
 }
+
+export interface TactileTextureSet {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  dispose: () => void;
+}
+
+/**
+ * Procedural Portuguese natural cork texture with organic pores & warm flecks.
+ */
+export function createCorkTextures(): TactileTextureSet {
+  const width = 512;
+  const height = 256;
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = width;
+  cCanvas.height = height;
+  const ctx = cCanvas.getContext('2d')!;
+
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = width;
+  bCanvas.height = height;
+  const bctx = bCanvas.getContext('2d')!;
+
+  ctx.fillStyle = '#9f754a';
+  ctx.fillRect(0, 0, width, height);
+  bctx.fillStyle = '#b0b0b0';
+  bctx.fillRect(0, 0, width, height);
+
+  let seed = 9001;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
+  // Subtle compressed grain patches
+  for (let i = 0; i < 420; i++) {
+    const x = rand() * width;
+    const y = rand() * height;
+    const w = 8 + rand() * 24;
+    const h = 4 + rand() * 14;
+    const shade = rand() > 0.5 ? 'rgba(195,152,102,0.22)' : 'rgba(110,72,38,0.22)';
+    ctx.fillStyle = shade;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  // Deep organic lenticel pores
+  for (let i = 0; i < 720; i++) {
+    const x = rand() * width;
+    const y = rand() * height;
+    const rx = 2 + rand() * 9;
+    const ry = 0.8 + rand() * 2.6;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((rand() - 0.5) * 0.25);
+    ctx.fillStyle = rand() > 0.25 ? 'rgba(58, 34, 15, 0.72)' : 'rgba(92, 58, 28, 0.5)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    bctx.save();
+    bctx.translate(x, y);
+    bctx.rotate((rand() - 0.5) * 0.25);
+    bctx.fillStyle = '#242424';
+    bctx.beginPath();
+    bctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    bctx.fill();
+    bctx.restore();
+  }
+
+  // Slight wine-stained bottom edge where cork meets whisky vapour
+  const stain = ctx.createLinearGradient(0, height * 0.55, 0, height);
+  stain.addColorStop(0, 'rgba(92, 34, 12, 0)');
+  stain.addColorStop(1, 'rgba(84, 24, 8, 0.45)');
+  ctx.fillStyle = stain;
+  ctx.fillRect(0, height * 0.55, width, height * 0.45);
+
+  const map = new THREE.CanvasTexture(cCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.anisotropy = 4;
+  bumpMap.needsUpdate = true;
+
+  return {
+    map,
+    bumpMap,
+    dispose: () => {
+      map.dispose();
+      bumpMap.dispose();
+    },
+  };
+}
+
+/**
+ * Procedural fluted dark foil neck sleeve with embossed gold micro-inscription.
+ */
+export function createNeckFoilTextures(accentColor: string): TactileTextureSet {
+  const width = 1024;
+  const height = 256;
+  const cCanvas = document.createElement('canvas');
+  cCanvas.width = width;
+  cCanvas.height = height;
+  const ctx = cCanvas.getContext('2d')!;
+
+  const bCanvas = document.createElement('canvas');
+  bCanvas.width = width;
+  bCanvas.height = height;
+  const bctx = bCanvas.getContext('2d')!;
+
+  const bg = ctx.createLinearGradient(0, 0, 0, height);
+  bg.addColorStop(0, '#0d0d10');
+  bg.addColorStop(0.5, '#19191f');
+  bg.addColorStop(1, '#0b0b0e');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, width, height);
+
+  // Subtle vertical brushed metallic foil ribs
+  for (let x = 0; x < width; x += 4) {
+    const shade = x % 8 === 0 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.08)';
+    ctx.fillStyle = shade;
+    ctx.fillRect(x, 0, 2, height);
+    bctx.fillStyle = x % 8 === 0 ? '#9c9c9c' : '#646464';
+    bctx.fillRect(x, 0, 2, height);
+  }
+
+  // Thin embossed horizontal gold foil pinstripes + reserve inscription
+  ctx.strokeStyle = accentColor;
+  ctx.globalAlpha = 0.65;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 96);
+  ctx.lineTo(width, 96);
+  ctx.moveTo(0, 162);
+  ctx.lineTo(width, 162);
+  ctx.stroke();
+
+  ctx.globalAlpha = 0.92;
+  ctx.fillStyle = accentColor;
+  ctx.font = '600 26px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('A U R E L I A   •   X I I   Y E A R S   •   R E S E R V E', width / 2, 130);
+  ctx.globalAlpha = 1;
+
+  bctx.fillStyle = '#d8d8d8';
+  bctx.font = '600 26px Georgia, serif';
+  bctx.textAlign = 'center';
+  bctx.textBaseline = 'middle';
+  bctx.fillText('A U R E L I A   •   X I I   Y E A R S   •   R E S E R V E', width / 2, 130);
+
+  const map = new THREE.CanvasTexture(cCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+  map.needsUpdate = true;
+
+  const bumpMap = new THREE.CanvasTexture(bCanvas);
+  bumpMap.anisotropy = 4;
+  bumpMap.needsUpdate = true;
+
+  return {
+    map,
+    bumpMap,
+    dispose: () => {
+      map.dispose();
+      bumpMap.dispose();
+    },
+  };
+}
+
+/**
+ * Brushed radial slate surface texture for the obsidian display plinth.
+ */
+export function createPlinthTopTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  const cx = size / 2;
+  const cy = size / 2;
+  const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, size / 2);
+  g.addColorStop(0, '#18181c');
+  g.addColorStop(0.7, '#0c0c10');
+  g.addColorStop(1, '#070709');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, size, size);
+
+  for (let r = 18; r < size / 2; r += 3) {
+    ctx.strokeStyle = r % 6 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.06)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
