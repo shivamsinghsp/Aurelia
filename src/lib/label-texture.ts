@@ -1,0 +1,490 @@
+import * as THREE from 'three';
+import {
+  getCapOption,
+  getCaskOption,
+  getLabelTheme,
+  type CapFinishId,
+  type CustomizationConfig,
+} from './types';
+
+export interface LabelTextureSet {
+  map: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  dispose: () => void;
+}
+
+function drawPaperNoise(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  alpha: number
+) {
+  ctx.save();
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 4800; i++) {
+    const x = rand() * width;
+    const y = rand() * height;
+    const w = 1 + rand() * 3;
+    const shade = rand() > 0.5 ? 255 : 0;
+    ctx.fillStyle = `rgba(${shade}, ${shade}, ${shade}, ${alpha * rand()})`;
+    ctx.fillRect(x, y, w, 1);
+  }
+  ctx.restore();
+}
+
+function drawCornerOrnament(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  sx: number,
+  sy: number,
+  color: string
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(sx, sy);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 42);
+  ctx.lineTo(0, 0);
+  ctx.lineTo(42, 0);
+  ctx.stroke();
+
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(12, 26);
+  ctx.lineTo(12, 12);
+  ctx.lineTo(26, 12);
+  ctx.stroke();
+
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(12, 12);
+  ctx.lineTo(20, 12);
+  ctx.lineTo(12, 20);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawCrest(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  foil: string,
+  ink: string
+) {
+  ctx.save();
+  ctx.translate(cx, cy);
+
+  // Subtle sunburst rays
+  ctx.strokeStyle = foil;
+  ctx.lineWidth = 1.6;
+  ctx.globalAlpha = 0.55;
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2;
+    const inner = i % 2 === 0 ? 54 : 60;
+    const outer = i % 2 === 0 ? 84 : 74;
+    ctx.beginPath();
+    ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+    ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  // Outer diamond crest
+  ctx.strokeStyle = foil;
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(0, -56);
+  ctx.lineTo(46, 0);
+  ctx.lineTo(0, 56);
+  ctx.lineTo(-46, 0);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Inner circle
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 30, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Monogram A
+  ctx.fillStyle = ink;
+  ctx.font = '600 44px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('A', 0, 3);
+
+  ctx.restore();
+}
+
+export function createFrontLabelTextures(config: CustomizationConfig): LabelTextureSet {
+  const width = 1024;
+  const height = 1280;
+  const theme = getLabelTheme(config.labelTheme);
+  const cask = getCaskOption(config.caskId);
+
+  const colorCanvas = document.createElement('canvas');
+  colorCanvas.width = width;
+  colorCanvas.height = height;
+  const ctx = colorCanvas.getContext('2d')!;
+
+  const roughCanvas = document.createElement('canvas');
+  roughCanvas.width = width;
+  roughCanvas.height = height;
+  const rctx = roughCanvas.getContext('2d')!;
+
+  const bumpCanvas = document.createElement('canvas');
+  bumpCanvas.width = width;
+  bumpCanvas.height = height;
+  const bctx = bumpCanvas.getContext('2d')!;
+
+  // Base paper gradient
+  const grad = ctx.createLinearGradient(0, 0, width, height);
+  grad.addColorStop(0, theme.background);
+  grad.addColorStop(0.5, theme.secondaryBg);
+  grad.addColorStop(1, theme.background);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, width, height);
+  drawPaperNoise(ctx, width, height, theme.id === 'ivory' ? 0.045 : 0.035);
+
+  // Roughness base = matte paper (bright ~0.88)
+  rctx.fillStyle = '#e0e0e0';
+  rctx.fillRect(0, 0, width, height);
+
+  // Bump base = flat mid gray
+  bctx.fillStyle = '#808080';
+  bctx.fillRect(0, 0, width, height);
+
+  const drawOnAll = (fn: (c: CanvasRenderingContext2D, isColor: boolean, isRough: boolean) => void) => {
+    fn(ctx, true, false);
+    fn(rctx, false, true);
+    fn(bctx, false, false);
+  };
+
+  // Outer & inner borders (metallic gold foil)
+  drawOnAll((c, isColor, isRough) => {
+    c.strokeStyle = isColor ? theme.foil : isRough ? '#3a3a3a' : '#d8d8d8';
+    c.lineWidth = 10;
+    c.strokeRect(34, 34, width - 68, height - 68);
+    c.lineWidth = 2.5;
+    c.strokeRect(56, 56, width - 112, height - 112);
+    c.lineWidth = 1.5;
+    c.strokeRect(72, 72, width - 144, height - 144);
+  });
+
+  // Corner filigree ornaments
+  drawOnAll((c, isColor, isRough) => {
+    const col = isColor ? theme.foil : isRough ? '#363636' : '#e0e0e0';
+    drawCornerOrnament(c, 84, 84, 1, 1, col);
+    drawCornerOrnament(c, width - 84, 84, -1, 1, col);
+    drawCornerOrnament(c, 84, height - 84, 1, -1, col);
+    drawCornerOrnament(c, width - 84, height - 84, -1, -1, col);
+  });
+
+  // Eyebrow location
+  ctx.fillStyle = theme.foil;
+  ctx.font = '600 22px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('S P E Y S I D E   •   S C O T L A N D', width / 2, 160);
+
+  // Crest emblem
+  drawOnAll((c, isColor, isRough) => {
+    drawCrest(
+      c,
+      width / 2,
+      290,
+      isColor ? theme.foil : isRough ? '#303030' : '#dcdcdc',
+      isColor ? theme.ink : isRough ? '#686868' : '#b8b8b8'
+    );
+  });
+
+  // Wordmark AURELIA
+  drawOnAll((c, isColor, isRough) => {
+    c.fillStyle = isColor ? theme.ink : isRough ? '#505050' : '#f0f0f0';
+    c.font = '500 124px Georgia, "Times New Roman", serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText('AURELIA', width / 2, 470);
+  });
+
+  // Subtitle
+  ctx.fillStyle = theme.foil;
+  ctx.font = '600 26px system-ui, -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('R E S E R V E   C O L L E C T I O N', width / 2, 558);
+
+  // Decorative hairline with diamond
+  drawOnAll((c, isColor, isRough) => {
+    const col = isColor ? theme.foil : isRough ? '#383838' : '#d6d6d6';
+    c.strokeStyle = col;
+    c.fillStyle = col;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.moveTo(200, 622);
+    c.lineTo(width / 2 - 26, 622);
+    c.moveTo(width / 2 + 26, 622);
+    c.lineTo(width - 200, 622);
+    c.stroke();
+
+    c.beginPath();
+    c.moveTo(width / 2, 610);
+    c.lineTo(width / 2 + 12, 622);
+    c.lineTo(width / 2, 634);
+    c.lineTo(width / 2 - 12, 622);
+    c.closePath();
+    c.fill();
+  });
+
+  // Age statement
+  ctx.fillStyle = theme.ink;
+  ctx.font = '400 78px Georgia, "Times New Roman", serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('XII', width / 2, 706);
+
+  ctx.fillStyle = theme.mutedInk;
+  ctx.font = '500 22px system-ui, -apple-system, sans-serif';
+  ctx.fillText('T W E L V E   Y E A R S   O L D', width / 2, 766);
+
+  ctx.fillStyle = theme.ink;
+  ctx.font = '500 32px Georgia, "Times New Roman", serif';
+  ctx.fillText('Single Malt Scotch Whisky', width / 2, 834);
+
+  // Cask label pill line
+  ctx.fillStyle = theme.foil;
+  ctx.font = '600 21px system-ui, -apple-system, sans-serif';
+  ctx.fillText(cask.caskLabel, width / 2, 886);
+
+  // Optional personalized dedication
+  const trimmedName = config.customName.trim();
+  if (trimmedName.length > 0) {
+    drawOnAll((c, isColor, isRough) => {
+      c.strokeStyle = isColor ? theme.foil : isRough ? '#404040' : '#c0c0c0';
+      c.lineWidth = 1.5;
+      c.strokeRect(210, 932, width - 420, 92);
+    });
+    ctx.fillStyle = theme.mutedInk;
+    ctx.font = '500 16px system-ui, -apple-system, sans-serif';
+    ctx.fillText('P E R S O N A L   B O T T L I N G   F O R', width / 2, 959);
+
+    ctx.fillStyle = theme.ink;
+    ctx.font = 'italic 500 36px Georgia, "Times New Roman", serif';
+    ctx.fillText(trimmedName, width / 2, 998);
+  } else {
+    ctx.fillStyle = theme.mutedInk;
+    ctx.font = 'italic 400 25px Georgia, "Times New Roman", serif';
+    ctx.fillText('Non-Chill Filtered  •  Natural Colour', width / 2, 972);
+    ctx.font = '500 19px system-ui, -apple-system, sans-serif';
+    ctx.fillText('SMALL BATCH   •   EST. 2012', width / 2, 1018);
+  }
+
+  // Bottom divider
+  ctx.strokeStyle = theme.foil;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(140, 1082);
+  ctx.lineTo(width - 140, 1082);
+  ctx.stroke();
+
+  // Bottom metadata row
+  const numStr = String(config.bottleNumber).padStart(3, '0');
+  ctx.fillStyle = theme.ink;
+  ctx.font = '500 24px ui-monospace, SFMono-Regular, monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`NO. ${numStr} / 247`, 140, 1142);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = theme.foil;
+  ctx.font = '600 28px Georgia, "Times New Roman", serif';
+  ctx.fillText(`${cask.abv} ABV`, width / 2, 1142);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = theme.ink;
+  ctx.font = '500 24px ui-monospace, SFMono-Regular, monospace';
+  ctx.fillText('700 ML', width - 140, 1142);
+
+  // Tiny footer line
+  ctx.textAlign = 'center';
+  ctx.fillStyle = theme.mutedInk;
+  ctx.font = '500 16px system-ui, -apple-system, sans-serif';
+  ctx.fillText('DISTILLED & BOTTLED BY AURELIA DISTILLERY', width / 2, 1196);
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  map.needsUpdate = true;
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.anisotropy = 4;
+  roughnessMap.needsUpdate = true;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.anisotropy = 4;
+  bumpMap.needsUpdate = true;
+
+  return {
+    map,
+    roughnessMap,
+    bumpMap,
+    dispose: () => {
+      map.dispose();
+      roughnessMap.dispose();
+      bumpMap.dispose();
+    },
+  };
+}
+
+export function createBackLabelTexture(config: CustomizationConfig): THREE.CanvasTexture {
+  const width = 512;
+  const height = 768;
+  const theme = getLabelTheme(config.labelTheme);
+  const cask = getCaskOption(config.caskId);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = theme.background;
+  ctx.fillRect(0, 0, width, height);
+  drawPaperNoise(ctx, width, height, 0.035);
+
+  ctx.strokeStyle = theme.foil;
+  ctx.lineWidth = 5;
+  ctx.strokeRect(24, 24, width - 48, height - 48);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(38, 38, width - 76, height - 76);
+
+  ctx.fillStyle = theme.foil;
+  ctx.font = '600 16px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('T H E   D I S T I L L E R ’ S   N O T E', width / 2, 108);
+
+  ctx.fillStyle = theme.ink;
+  ctx.font = '500 34px Georgia, serif';
+  ctx.fillText('AURELIA XII', width / 2, 168);
+
+  ctx.fillStyle = theme.mutedInk;
+  ctx.font = '400 20px Georgia, serif';
+  const lines = [
+    'Matured quietly for twelve',
+    'winters inside selected',
+    'French oak barriques from',
+    'the Allier forest.',
+    '',
+    'Notes of dried fig, toasted',
+    'spice, dark cocoa, and',
+    'warm Speyside honey.',
+  ];
+  lines.forEach((line, i) => {
+    ctx.fillText(line, width / 2, 248 + i * 36);
+  });
+
+  ctx.strokeStyle = theme.foil;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(100, 560);
+  ctx.lineTo(width - 100, 560);
+  ctx.stroke();
+
+  ctx.fillStyle = theme.foil;
+  ctx.font = '600 16px system-ui, sans-serif';
+  ctx.fillText(cask.caskLabel, width / 2, 606);
+
+  ctx.fillStyle = theme.ink;
+  ctx.font = '500 18px ui-monospace, monospace';
+  ctx.fillText(`BOTTLE ${String(config.bottleNumber).padStart(3, '0')} OF 247`, width / 2, 650);
+
+  // Subtle decorative barcode bars
+  ctx.fillStyle = theme.ink;
+  const barXStart = 148;
+  for (let i = 0; i < 44; i++) {
+    const w = (i * 7) % 3 === 0 ? 4 : 2;
+    ctx.fillRect(barXStart + i * 5, 682, w, 28);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+export function createCapMedallionTexture(capId: CapFinishId): THREE.CanvasTexture {
+  const size = 512;
+  const cap = getCapOption(capId);
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = cap.color;
+  ctx.fillRect(0, 0, size, size);
+
+  // Radial brushed sheen
+  const rg = ctx.createRadialGradient(size / 2, size / 2, 20, size / 2, size / 2, size / 2);
+  rg.addColorStop(0, 'rgba(255,255,255,0.16)');
+  rg.addColorStop(0.5, 'rgba(0,0,0,0.04)');
+  rg.addColorStop(1, 'rgba(0,0,0,0.35)');
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, size, size);
+
+  // Concentric engraved rings
+  ctx.strokeStyle = cap.accentColor;
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, 218, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, 186, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(size / 2, size / 2, 118, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Center monogram
+  ctx.fillStyle = cap.accentColor;
+  ctx.font = '600 132px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('A', size / 2, size / 2 + 8);
+
+  // Top & bottom engraved words
+  ctx.font = '600 26px system-ui, sans-serif';
+  ctx.fillText('A U R E L I A', size / 2, 102);
+  ctx.fillText('E S T  2 0 1 2', size / 2, 412);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+export function createParticleSprite(): THREE.CanvasTexture {
+  const size = 64;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, 'rgba(255, 240, 195, 1)');
+  grad.addColorStop(0.3, 'rgba(212, 175, 55, 0.65)');
+  grad.addColorStop(1, 'rgba(212, 175, 55, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.needsUpdate = true;
+  return texture;
+}

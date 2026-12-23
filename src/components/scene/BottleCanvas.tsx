@@ -1,0 +1,434 @@
+'use client';
+
+import React, { useCallback, useEffect, useRef } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { Html } from '@react-three/drei';
+import * as THREE from 'three';
+import { BottleModel, BOTTLE_DIMS } from './BottleModel';
+import { SceneEnvironment } from './Environment';
+import { clamp, lerp } from '@/lib/utils';
+import {
+  getCaskOption,
+  SECTION_POSES,
+  type BottleRigHandles,
+  type StagePose,
+} from '@/lib/types';
+import { scrollState, useSceneStore } from '@/store/scene-store';
+
+function interpolatePose(normalizedProgress: number): StagePose {
+  const count = SECTION_POSES.length;
+  const scaled = clamp(normalizedProgress, 0, 1) * (count - 1);
+  const idx = Math.floor(scaled);
+  const nextIdx = Math.min(idx + 1, count - 1);
+  const t = scaled - idx;
+  // Smoothstep easing for graceful cinematic camera/bottle glide
+  const e = t * t * (3 - 2 * t);
+
+  const a = SECTION_POSES[idx];
+  const b = SECTION_POSES[nextIdx];
+
+  return {
+    section: e < 0.5 ? a.section : b.section,
+    bottleX: lerp(a.bottleX, b.bottleX, e),
+    bottleY: lerp(a.bottleY, b.bottleY, e),
+    bottleZ: lerp(a.bottleZ, b.bottleZ, e),
+    rotY: lerp(a.rotY, b.rotY, e),
+    rotX: lerp(a.rotX, b.rotX, e),
+    rotZ: lerp(a.rotZ, b.rotZ, e),
+    scale: lerp(a.scale, b.scale, e),
+    liquidFill: lerp(a.liquidFill, b.liquidFill, e),
+    exploded: lerp(a.exploded, b.exploded, e),
+    opacity: lerp(a.opacity, b.opacity, e),
+    cameraY: lerp(a.cameraY, b.cameraY, e),
+    cameraZ: lerp(a.cameraZ, b.cameraZ, e),
+  };
+}
+
+function BottleStage() {
+  const handlesRef = useRef<BottleRigHandles | null>(null);
+  const { size, gl } = useThree();
+
+  const customization = useSceneStore((s) => s.customization);
+  const reduceMotion = useSceneStore((s) => s.reduceMotion);
+  const forceExploded = useSceneStore((s) => s.forceExploded);
+  const activeSection = useSceneStore((s) => s.activeSection);
+  const capPopCount = useSceneStore((s) => s.capPopCount);
+  const resetViewCount = useSceneStore((s) => s.resetViewCount);
+  const setIsSceneReady = useSceneStore((s) => s.setIsSceneReady);
+  const setHoveredPart = useSceneStore((s) => s.setHoveredPart);
+  const triggerCapPop = useSceneStore((s) => s.triggerCapPop);
+
+  // Smooth animation state held purely in refs
+  const animRef = useRef({
+    x: SECTION_POSES[0].bottleX,
+    y: SECTION_POSES[0].bottleY,
+    z: SECTION_POSES[0].bottleZ,
+    rotY: SECTION_POSES[0].rotY,
+    rotX: SECTION_POSES[0].rotX,
+    rotZ: SECTION_POSES[0].rotZ,
+    scale: SECTION_POSES[0].scale,
+    liquid: SECTION_POSES[0].liquidFill,
+    exploded: 0,
+    capPopTime: -10,
+    lastCapPopCount: 0,
+    lastResetCount: 0,
+    mouseX: 0,
+    mouseY: 0,
+    pointerYaw: 0,
+    pointerPitch: 0,
+    autoSpin: 0,
+  });
+
+  const handleReady = useCallback(
+    (handles: BottleRigHandles) => {
+      handlesRef.current = handles;
+      setIsSceneReady(true);
+    },
+    [setIsSceneReady]
+  );
+
+  // Pointer drag-to-orbit + gentle mouse parallax
+  useEffect(() => {
+    const dom = gl.domElement;
+    let lastX = 0;
+    let lastY = 0;
+
+    const onPointerDown = (e: PointerEvent) => {
+      // Only engage drag when clicking on the canvas itself
+      if (e.target !== dom) return;
+      scrollState.isDragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      animRef.current.mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+      animRef.current.mouseY = (e.clientY / window.innerHeight) * 2 - 1;
+
+      if (scrollState.isDragging) {
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        scrollState.userYaw += dx * 0.008;
+        scrollState.userPitch = clamp(scrollState.userPitch + dy * 0.004, -0.35, 0.35);
+      }
+    };
+
+    const onPointerUp = () => {
+      scrollState.isDragging = false;
+    };
+
+    window.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove, { passive: true });
+    window.addEventListener('pointerup', onPointerUp);
+    window.addEventListener('pointercancel', onPointerUp);
+
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerUp);
+    };
+  }, [gl]);
+
+  useFrame((state, rawDelta) => {
+    const handles = handlesRef.current;
+    if (!handles) return;
+
+    const delta = Math.min(rawDelta, 0.05);
+    const t = state.clock.elapsedTime;
+    const anim = animRef.current;
+
+    // Trigger cap pop + twist animation whenever capPopCount increments
+    if (capPopCount !== anim.lastCapPopCount) {
+      anim.lastCapPopCount = capPopCount;
+      anim.capPopTime = t;
+    }
+
+    if (resetViewCount !== anim.lastResetCount) {
+      anim.lastResetCount = resetViewCount;
+      anim.pointerYaw = 0;
+      anim.pointerPitch = 0;
+    }
+
+    // Responsive adjustments so mobile centers the bottle cleanly behind text
+    const isMobile = size.width < 1024;
+    const pose = interpolatePose(scrollState.progress);
+
+    const targetX = isMobile ? 0 : pose.bottleX;
+    const targetY = isMobile ? 0.12 : pose.bottleY;
+    const targetZ = isMobile ? Math.min(pose.bottleZ, -0.6) : pose.bottleZ;
+    const targetScale = isMobile ? pose.scale * 0.72 : pose.scale;
+    const targetExploded = forceExploded ? 1 : pose.exploded;
+
+    // Smooth camera position
+    const targetCamY = pose.cameraY;
+    const targetCamZ = isMobile ? pose.cameraZ + 1.4 : pose.cameraZ;
+    const damp = reduceMotion ? 1 : clamp(delta * 4.5, 0, 1);
+
+    const cam = state.camera;
+    cam.position.y = lerp(cam.position.y, targetCamY, damp);
+    cam.position.z = lerp(cam.position.z, targetCamZ, damp);
+    cam.lookAt(0, 0.04, 0);
+
+    // Subtle mouse parallax & continuous luxury breathing spin
+    if (!reduceMotion && !scrollState.isDragging) {
+      anim.autoSpin += delta * 0.14;
+    }
+
+    anim.pointerYaw = lerp(anim.pointerYaw, scrollState.userYaw, clamp(delta * 9, 0, 1));
+    anim.pointerPitch = lerp(anim.pointerPitch, scrollState.userPitch, clamp(delta * 9, 0, 1));
+
+    const parallaxX = reduceMotion ? 0 : anim.mouseX * 0.08;
+    const parallaxY = reduceMotion ? 0 : -anim.mouseY * 0.05;
+    const idleFloat = reduceMotion ? 0 : Math.sin(t * 1.15) * 0.055;
+    const idleSway = reduceMotion ? 0 : Math.sin(t * 0.65) * 0.06;
+
+    anim.x = lerp(anim.x, targetX, damp);
+    anim.y = lerp(anim.y, targetY, damp);
+    anim.z = lerp(anim.z, targetZ, damp);
+    anim.scale = lerp(anim.scale, targetScale, damp);
+    anim.liquid = lerp(anim.liquid, pose.liquidFill, clamp(delta * 3.5, 0, 1));
+    anim.exploded = lerp(anim.exploded, targetExploded, clamp(delta * 4.0, 0, 1));
+
+    const targetRotY = pose.rotY + idleSway + anim.pointerYaw + (activeSection === 5 && !reduceMotion ? Math.sin(t * 0.45) * 0.9 : 0);
+    const targetRotX = pose.rotX + anim.pointerPitch + parallaxY;
+    const targetRotZ = pose.rotZ - parallaxX * 0.15;
+
+    anim.rotY = lerp(anim.rotY, targetRotY, damp);
+    anim.rotX = lerp(anim.rotX, targetRotX, damp);
+    anim.rotZ = lerp(anim.rotZ, targetRotZ, damp);
+
+    // Apply transforms to root & bottle
+    handles.root.position.set(anim.x + parallaxX * 0.4, anim.y + idleFloat, anim.z);
+    handles.root.scale.setScalar(anim.scale);
+    handles.bottle.rotation.set(anim.rotX, anim.rotY, anim.rotZ);
+
+    // Apply liquid fill strictly from the bottle floor upwards
+    const safeLiquid = clamp(anim.liquid, 0.12, 1);
+    handles.liquidGroup.scale.y = safeLiquid;
+
+    // Subtle slosh on meniscus surface
+    if (!reduceMotion) {
+      handles.liquidSurface.rotation.z = Math.sin(t * 1.7) * 0.025 + anim.rotZ * 0.35;
+      handles.liquidSurface.rotation.x = Math.cos(t * 1.3) * 0.02;
+    }
+
+    // Cap pop & twist sequence (duration ~2.0s)
+    const popElapsed = t - anim.capPopTime;
+    let capPopLift = 0;
+    let capPopTwist = 0;
+    let corkPopLift = 0;
+    if (popElapsed >= 0 && popElapsed < 2.2) {
+      if (popElapsed < 0.55) {
+        const p = popElapsed / 0.55;
+        const easeOut = 1 - Math.pow(1 - p, 3);
+        capPopLift = easeOut * 0.85;
+        corkPopLift = easeOut * 0.52;
+        capPopTwist = easeOut * Math.PI * 2;
+      } else if (popElapsed < 1.55) {
+        capPopLift = 0.85 + Math.sin((popElapsed - 0.55) * Math.PI) * 0.06;
+        corkPopLift = 0.52;
+        capPopTwist = Math.PI * 2;
+      } else {
+        const p = (popElapsed - 1.55) / 0.65;
+        const easeInOut = p * p * (3 - 2 * p);
+        capPopLift = (1 - easeInOut) * 0.85;
+        corkPopLift = (1 - easeInOut) * 0.52;
+        capPopTwist = Math.PI * 2 + easeInOut * Math.PI * 2;
+      }
+    }
+
+    // Exploded anatomy offsets (smooth separation for Craft section or toggle)
+    const ex = anim.exploded;
+    handles.capGroup.position.y = BOTTLE_DIMS.capBaseY + ex * 1.15 + capPopLift;
+    handles.capGroup.rotation.y = capPopTwist + (reduceMotion ? 0 : ex * Math.sin(t * 0.8) * 0.25);
+
+    handles.corkGroup.position.y = BOTTLE_DIMS.corkY + ex * 0.65 + corkPopLift;
+    handles.collarGroup.position.y = BOTTLE_DIMS.collarY + ex * 0.28;
+
+    handles.frontLabel.position.z = ex * 0.36;
+    handles.backLabel.position.z = -ex * 0.28;
+
+    handles.plinthGroup.position.y = -1.78 - ex * 0.22;
+
+    // Gentle glowing backlight pulse
+    const cask = getCaskOption(customization.caskId);
+    const pulse = reduceMotion ? 1 : 0.92 + Math.sin(t * 1.5) * 0.08;
+    handles.glowLight.color.set(cask.glowColor);
+    handles.glowLight.intensity = 15 * pulse * lerp(0.55, 1.0, pose.opacity);
+  });
+
+  const showAnatomyPins = forceExploded || activeSection === 4;
+
+  return (
+    <>
+      <SceneEnvironment />
+      <BottleModel
+        customization={customization}
+        onReady={handleReady}
+        onCapClick={triggerCapPop}
+        onHoverPart={setHoveredPart}
+      />
+
+      {/* Crisp minimal callout labels visible ONLY during exploded Craft anatomy view */}
+      {showAnatomyPins && (
+        <group position={[1.65, -0.22, 0.1]}>
+          <Html
+            position={[0.68, 1.95, 0.2]}
+            center
+            style={{
+              pointerEvents: 'none',
+              opacity: showAnatomyPins ? 1 : 0,
+              transition: 'opacity 0.5s ease',
+            }}
+          >
+            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3 py-1 rounded-full bg-black/75 border border-gold/40 backdrop-blur-md text-[10px] tracking-[0.22em] uppercase text-gold-light">
+              <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+              Weighted Stopper
+            </div>
+          </Html>
+          <Html
+            position={[-0.78, 1.42, 0.2]}
+            center
+            style={{
+              pointerEvents: 'none',
+              opacity: showAnatomyPins ? 1 : 0,
+              transition: 'opacity 0.5s ease 0.1s',
+            }}
+          >
+            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3 py-1 rounded-full bg-black/75 border border-white/20 backdrop-blur-md text-[10px] tracking-[0.22em] uppercase text-white/80">
+              <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+              Natural Cork
+            </div>
+          </Html>
+          <Html
+            position={[0.92, -0.2, 0.45]}
+            center
+            style={{
+              pointerEvents: 'none',
+              opacity: showAnatomyPins ? 1 : 0,
+              transition: 'opacity 0.5s ease 0.2s',
+            }}
+          >
+            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3 py-1 rounded-full bg-black/75 border border-gold/40 backdrop-blur-md text-[10px] tracking-[0.22em] uppercase text-gold-light">
+              <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+              Gold Foil Label
+            </div>
+          </Html>
+          <Html
+            position={[-0.92, -1.15, 0.25]}
+            center
+            style={{
+              pointerEvents: 'none',
+              opacity: showAnatomyPins ? 1 : 0,
+              transition: 'opacity 0.5s ease 0.3s',
+            }}
+          >
+            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3 py-1 rounded-full bg-black/75 border border-white/20 backdrop-blur-md text-[10px] tracking-[0.22em] uppercase text-white/80">
+              <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+              Heavy Crystal Base
+            </div>
+          </Html>
+        </group>
+      )}
+    </>
+  );
+}
+
+class CanvasErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="w-full h-full flex items-center justify-center">
+          <div className="w-40 h-72 rounded-t-full rounded-b-xl border border-gold/30 bg-gradient-to-b from-amber-700/30 via-amber-900/40 to-black shadow-[0_0_80px_rgba(212,175,55,0.2)]" />
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+export function BottleCanvas() {
+  const isSceneReady = useSceneStore((s) => s.isSceneReady);
+  const hoveredPart = useSceneStore((s) => s.hoveredPart);
+  const activeSection = useSceneStore((s) => s.activeSection);
+  const caskId = useSceneStore((s) => s.customization.caskId);
+  const cask = getCaskOption(caskId);
+
+  // Subtle ambient dim when passing behind dense card grids (Features / Ingredients)
+  const backdropDim = activeSection === 1 || activeSection === 3 ? 0.52 : 0;
+
+  return (
+    <div
+      id="bottle-canvas"
+      className="fixed inset-0 z-0 overflow-hidden"
+      aria-label="Interactive 3D Aurelia Reserve Whisky Bottle"
+    >
+      {/* Rich radial obsidian studio backdrop tinted by active cask */}
+      <div
+        className="absolute inset-0 pointer-events-none transition-opacity duration-1000"
+        style={{
+          background: `radial-gradient(ellipse 55% 60% at 68% 48%, ${cask.glowColor}24 0%, rgba(30, 18, 8, 0.25) 42%, rgba(5, 5, 5, 0) 75%), radial-gradient(ellipse 45% 45% at 25% 20%, rgba(212, 175, 55, 0.05) 0%, rgba(5, 5, 5, 0) 70%), #050505`,
+        }}
+      />
+
+      {/* Interactive WebGL canvas */}
+      <CanvasErrorBoundary>
+        <Canvas
+          camera={{ position: [0, 0.16, 6.45], fov: 38, near: 0.1, far: 40 }}
+          dpr={[1, 2]}
+          gl={{
+            antialias: true,
+            alpha: true,
+            toneMapping: THREE.ACESFilmicToneMapping,
+            toneMappingExposure: 1.12,
+            powerPreference: 'high-performance',
+          }}
+          shadows={{ type: THREE.PCFShadowMap }}
+          className="w-full h-full cursor-grab active:cursor-grabbing"
+        >
+          <BottleStage />
+        </Canvas>
+      </CanvasErrorBoundary>
+
+      {/* Soft dark veil for card-grid readability on Features & Ingredients */}
+      <div
+        className="absolute inset-0 pointer-events-none bg-[#050505] transition-opacity duration-700"
+        style={{ opacity: backdropDim }}
+      />
+
+      {/* Subtle hover part tooltip pill */}
+      <div
+        className="fixed bottom-7 right-7 z-30 pointer-events-none hidden lg:flex items-center gap-2.5 px-4 py-2 rounded-full bg-black/75 border border-gold/30 backdrop-blur-md text-[11px] tracking-[0.2em] uppercase text-gold-light transition-all duration-300"
+        style={{
+          opacity: hoveredPart ? 1 : 0,
+          transform: hoveredPart ? 'translateY(0)' : 'translateY(8px)',
+        }}
+      >
+        <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+        {hoveredPart ?? 'Crystal Decanter'}
+      </div>
+
+      {/* Subtle initial fade-in indicator (never blocks page) */}
+      {!isSceneReady && (
+        <div className="absolute inset-0 pointer-events-none flex items-center justify-end pr-[24%]">
+          <div className="w-9 h-9 border border-gold/25 border-t-gold rounded-full animate-spin" />
+        </div>
+      )}
+    </div>
+  );
+}
