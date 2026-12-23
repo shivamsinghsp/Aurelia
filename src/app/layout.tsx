@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#050505',
+  themeColor: '#f4efe6',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -61,7 +61,7 @@ export default function RootLayout({
       className={`scroll-smooth ${dmSans.variable} ${playfairDisplay.variable} ${jetbrainsMono.variable}`}
     >
       <body
-        className="font-sans antialiased bg-[#050505] text-white overflow-x-hidden"
+        className="font-sans antialiased bg-[#f4efe6] text-[#211914] overflow-x-hidden"
         suppressHydrationWarning
       >
         {children}

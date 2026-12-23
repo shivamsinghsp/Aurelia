@@ -479,9 +479,9 @@ export function createParticleSprite(): THREE.CanvasTexture {
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
   const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
-  grad.addColorStop(0, 'rgba(255, 240, 195, 1)');
-  grad.addColorStop(0.3, 'rgba(212, 175, 55, 0.65)');
-  grad.addColorStop(1, 'rgba(212, 175, 55, 0)');
+  grad.addColorStop(0, 'rgba(158, 90, 54, 0.9)');
+  grad.addColorStop(0.35, 'rgba(186, 128, 86, 0.5)');
+  grad.addColorStop(1, 'rgba(186, 128, 86, 0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
   const texture = new THREE.CanvasTexture(canvas);
@@ -678,14 +678,14 @@ export function createPlinthTopTexture(): THREE.CanvasTexture {
   const cx = size / 2;
   const cy = size / 2;
   const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, size / 2);
-  g.addColorStop(0, '#18181c');
-  g.addColorStop(0.7, '#0c0c10');
-  g.addColorStop(1, '#070709');
+  g.addColorStop(0, '#f3ece2');
+  g.addColorStop(0.68, '#e3d8c9');
+  g.addColorStop(1, '#d3c5b2');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, size, size);
 
   for (let r = 18; r < size / 2; r += 3) {
-    ctx.strokeStyle = r % 6 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.06)';
+    ctx.strokeStyle = r % 6 === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(65,45,30,0.045)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.arc(cx, cy, r, 0, Math.PI * 2);

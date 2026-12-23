@@ -394,8 +394,8 @@ export function createBaseCausticMaterial(
 }
 
 /**
- * Animated caustic light projection disc on the obsidian pedestal beneath
- * the heavy crystal base — shifts & shimmers as the bottle turns.
+ * Animated cognac/amber caustic light projection disc on the honed limestone
+ * pedestal beneath the heavy crystal base (NormalBlending for light studio).
  */
 export function createPlinthCausticMaterial(
   uniforms: BaseCausticUniforms
@@ -404,7 +404,7 @@ export function createPlinthCausticMaterial(
     uniforms,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
     vertexShader: /* glsl */ `
       varying vec2 vUv;
       void main() {
@@ -425,16 +425,18 @@ export function createPlinthCausticMaterial(
         if (r > 1.0) discard;
 
         float angle = atan(vUv.y, vUv.x) - uBottleYaw * 0.7;
-        float raysA = pow(max(sin(angle * 7.0 + sin(r * 6.0 - uTime * 0.6)) * 0.5 + 0.5, 0.0001), 4.0);
-        float raysB = pow(max(cos(angle * 11.0 - r * 5.0 + uTime * 0.4) * 0.5 + 0.5, 0.0001), 5.0);
-        float ringFocus = smoothstep(0.32, 0.62, r) * smoothstep(0.88, 0.60, r);
-        float centerPool = smoothstep(0.62, 0.0, r);
-        float fade = smoothstep(1.0, 0.52, r);
+        float raysA = pow(max(sin(angle * 7.0 + sin(r * 6.0 - uTime * 0.6)) * 0.5 + 0.5, 0.0001), 3.6);
+        float raysB = pow(max(cos(angle * 11.0 - r * 5.0 + uTime * 0.4) * 0.5 + 0.5, 0.0001), 4.5);
+        float ringFocus = smoothstep(0.32, 0.62, r) * smoothstep(0.92, 0.62, r);
+        float centerPool = smoothstep(0.68, 0.0, r);
+        float fade = smoothstep(1.0, 0.48, r);
 
-        vec3 col = uCoreColor * (centerPool * 0.52 + ringFocus * (0.35 + 0.45 * raysA));
-        col += uRimColor * ringFocus * (raysB * 0.5 + raysA * 0.22);
+        // Warm refracted cognac shadow pool with soft luminous caustic arcs on stone
+        vec3 shadowTint = vec3(0.18, 0.10, 0.05);
+        vec3 col = mix(shadowTint, uCoreColor * 0.92, clamp(ringFocus * (0.45 + 0.55 * raysA), 0.0, 1.0));
+        col = mix(col, uRimColor * 0.95, clamp(ringFocus * raysB * 0.42, 0.0, 0.6));
 
-        float alpha = clamp((centerPool * 0.46 + ringFocus * (0.35 + 0.45 * raysA)) * fade, 0.0, 0.9);
+        float alpha = clamp((centerPool * 0.28 + ringFocus * (0.20 + 0.28 * raysA)) * fade, 0.0, 0.52);
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -442,19 +444,20 @@ export function createPlinthCausticMaterial(
 }
 
 /**
- * Crisp crystal glass Fresnel shader overlay giving empty shoulders, neck lip,
- * and edges razor-sharp photographic studio reflections without milky haze.
+ * Crisp crystal glass Fresnel shader overlay tuned for light parchment studios:
+ * dark espresso edge definition + bright white/champagne vertical studio strips.
  */
 export function createGlassFresnelMaterial(): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
-      uRimTint: { value: new THREE.Color('#fff7e8') },
-      uAmberTint: { value: new THREE.Color('#e0bc56') },
+      uRimTint: { value: new THREE.Color('#fffaf3') },
+      uEdgeDark: { value: new THREE.Color('#2d1f16') },
+      uAmberTint: { value: new THREE.Color('#c88e67') },
     },
     side: THREE.FrontSide,
     transparent: true,
     depthWrite: false,
-    blending: THREE.AdditiveBlending,
+    blending: THREE.NormalBlending,
     vertexShader: /* glsl */ `
       varying vec3 vLocalPos;
       varying vec3 vWorldPos;
@@ -470,6 +473,7 @@ export function createGlassFresnelMaterial(): THREE.ShaderMaterial {
     `,
     fragmentShader: /* glsl */ `
       uniform vec3 uRimTint;
+      uniform vec3 uEdgeDark;
       uniform vec3 uAmberTint;
 
       varying vec3 vLocalPos;
@@ -481,22 +485,23 @@ export function createGlassFresnelMaterial(): THREE.ShaderMaterial {
         vec3 V = normalize(cameraPosition - vWorldPos);
         float NdotV = clamp(dot(N, V), 0.0, 1.0);
 
-        float rim = pow(max(1.0 - NdotV, 0.0001), 3.4);
+        float rim = pow(max(1.0 - NdotV, 0.0001), 2.8);
         vec3 R = reflect(-V, N);
 
         // Tall vertical studio softbox strips down both sides of bottle
-        float stripL = pow(max(smoothstep(0.64, 0.975, dot(R, normalize(vec3(-0.88, 0.12, 0.46)))), 0.0001), 3.2);
-        float stripR = pow(max(smoothstep(0.70, 0.985, dot(R, normalize(vec3(0.88, 0.1, 0.46)))), 0.0001), 3.6);
+        float stripL = pow(max(smoothstep(0.64, 0.975, dot(R, normalize(vec3(-0.88, 0.12, 0.46)))), 0.0001), 3.0);
+        float stripR = pow(max(smoothstep(0.70, 0.985, dot(R, normalize(vec3(0.88, 0.1, 0.46)))), 0.0001), 3.4);
         float thinAccent = pow(max(smoothstep(0.89, 0.996, dot(R, normalize(vec3(0.32, 0.25, 0.92)))), 0.0001), 4.0);
 
-        // Iconic bright crescent shoulder highlight arc (classic luxury wine photography)
+        // Classic bright crescent shoulder highlight arc
         float shoulderBand = smoothstep(0.24, 0.44, vLocalPos.y) * smoothstep(0.78, 0.50, vLocalPos.y);
-        float shoulderArc = shoulderBand * pow(max(smoothstep(0.55, 0.94, dot(R, normalize(vec3(-0.45, 0.72, 0.52)))), 0.0001), 2.8);
+        float shoulderArc = shoulderBand * pow(max(smoothstep(0.55, 0.94, dot(R, normalize(vec3(-0.45, 0.72, 0.52)))), 0.0001), 2.6);
 
-        vec3 col = uRimTint * (rim * 0.44 + stripL * 0.72 + thinAccent * 0.4 + shoulderArc * 0.78);
-        col += uAmberTint * (stripR * 0.46 + rim * 0.18);
+        float highlightMask = clamp(stripL * 0.72 + thinAccent * 0.42 + shoulderArc * 0.78 + stripR * 0.34, 0.0, 1.0);
+        vec3 col = mix(uEdgeDark, uAmberTint, stripR * 0.5);
+        col = mix(col, uRimTint, highlightMask);
 
-        float alpha = clamp(rim * 0.46 + stripL * 0.54 + stripR * 0.34 + thinAccent * 0.24 + shoulderArc * 0.52, 0.0, 0.9);
+        float alpha = clamp(rim * 0.42 + highlightMask * 0.58, 0.0, 0.85);
         gl_FragColor = vec4(col, alpha);
       }
     `,

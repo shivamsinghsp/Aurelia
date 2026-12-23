@@ -92,7 +92,7 @@ export function IngredientsSection() {
     <section
       ref={sectionRef}
       id="ingredients"
-      className="relative py-28 lg:py-36 px-6 lg:px-10 border-y border-white/[0.06]"
+      className="relative py-28 lg:py-36 px-6 lg:px-10 border-y border-ink/[0.08]"
     >
       <div className="max-w-7xl mx-auto">
         <div
@@ -103,10 +103,10 @@ export function IngredientsSection() {
           }}
         >
           <p className="eyebrow-label mb-4">Pure Provenance</p>
-          <h2 className="font-serif text-4xl md:text-5xl font-medium tracking-tight text-white">
+          <h2 className="font-serif text-4xl md:text-5xl font-medium tracking-tight text-ink">
             Nothing Added, Nothing Removed
           </h2>
-          <p className="mt-4 text-sm sm:text-base font-light text-white/50">
+          <p className="mt-4 text-sm sm:text-base font-light text-ink-soft">
             Six timeless elements brought together in complete balance.
           </p>
         </div>
@@ -115,25 +115,25 @@ export function IngredientsSection() {
           {INGREDIENTS.map((item, idx) => (
             <article
               key={item.title}
-              className="group p-8 rounded-2xl glass-panel glass-panel-hover"
+              className="group p-8 rounded-2xl paper-panel paper-panel-hover"
               style={{
                 opacity: visible ? 1 : 0,
                 transform: visible ? 'translateY(0)' : 'translateY(24px)',
                 transition: `opacity 0.65s ease ${idx * 75}ms, transform 0.65s ease ${idx * 75}ms, border-color 0.4s ease, box-shadow 0.4s ease`,
               }}
             >
-              <div className="flex items-start justify-between mb-6">
-                <div className="w-12 h-12 rounded-xl border border-white/10 bg-white/[0.04] flex items-center justify-center text-gold-light group-hover:border-gold/40 transition-colors">
+              <div className="flex items-start justify-between mb-6 gap-3">
+                <div className="w-12 h-12 rounded-xl border border-ink/10 bg-[#efe6da]/80 flex items-center justify-center text-copper-deep group-hover:border-copper/45 transition-colors">
                   {item.icon}
                 </div>
-                <span className="text-[10px] font-medium tracking-[0.22em] uppercase text-white/35">
+                <span className="px-3 py-1 rounded-full bg-[#efe7da]/80 border border-ink/[0.08] text-[9.5px] font-medium tracking-[0.2em] uppercase text-ink-muted">
                   {item.origin}
                 </span>
               </div>
-              <h3 className="font-serif text-xl font-medium text-white mb-2.5">
+              <h3 className="font-serif text-xl font-medium text-ink mb-2.5">
                 {item.title}
               </h3>
-              <p className="text-sm font-light text-white/55 leading-relaxed">
+              <p className="text-sm font-light text-ink-soft leading-relaxed">
                 {item.desc}
               </p>
             </article>

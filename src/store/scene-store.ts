@@ -60,7 +60,7 @@ export const useSceneStore = create<SceneState>((set) => ({
   customization: {
     caskId: 'amber',
     capId: 'gold',
-    labelTheme: 'ivory',
+    labelTheme: 'obsidian',
     customName: '',
     bottleNumber: 47,
   },

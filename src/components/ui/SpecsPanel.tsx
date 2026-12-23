@@ -65,7 +65,7 @@ export function SpecsPanel() {
       <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left open showcase stage for slowly turning 3D bottle */}
         <div className="hidden lg:flex lg:col-span-5 h-[62vh] items-end justify-center pb-4">
-          <p className="text-[10px] tracking-[0.3em] uppercase text-white/40 px-4 py-1.5 rounded-full bg-black/55 border border-white/10 backdrop-blur-md">
+          <p className="text-[10px] font-medium tracking-[0.3em] uppercase text-ink-soft px-4 py-1.5 rounded-full cellar-sticker bg-[#fbf7f0]/88">
             360&deg; Profile &bull; Drag to Inspect Back Label
           </p>
         </div>
@@ -80,7 +80,7 @@ export function SpecsPanel() {
             }}
           >
             <p className="eyebrow-label mb-4">Technical Specifications</p>
-            <h2 className="font-serif text-4xl sm:text-5xl font-medium tracking-tight text-white">
+            <h2 className="font-serif text-4xl sm:text-5xl font-medium tracking-tight text-ink">
               Crafted Without Compromise
             </h2>
           </div>
@@ -93,15 +93,15 @@ export function SpecsPanel() {
             }}
           >
             {/* Bottle specs card */}
-            <div className="p-6 sm:p-7 rounded-2xl glass-panel">
-              <h3 className="text-[11px] font-semibold tracking-[0.26em] uppercase text-gold-light mb-5">
+            <div className="p-6 sm:p-7 rounded-2xl paper-panel">
+              <h3 className="text-[11px] font-semibold tracking-[0.26em] uppercase text-copper-deep mb-5">
                 Decanter Ledger
               </h3>
-              <dl className="divide-y divide-white/[0.08]">
+              <dl className="divide-y divide-ink/[0.08]">
                 {specs.map((spec) => (
                   <div key={spec.label} className="flex items-center justify-between py-3 gap-4">
-                    <dt className="text-xs font-light text-white/55">{spec.label}</dt>
-                    <dd className="text-xs font-mono font-medium text-white text-right">
+                    <dt className="text-xs font-light text-ink-soft">{spec.label}</dt>
+                    <dd className="text-xs font-mono font-medium text-ink text-right">
                       {spec.value}
                     </dd>
                   </div>
@@ -110,16 +110,16 @@ export function SpecsPanel() {
             </div>
 
             {/* Tasting notes card */}
-            <div className="p-6 sm:p-7 rounded-2xl glass-panel flex flex-col justify-between">
+            <div className="p-6 sm:p-7 rounded-2xl paper-panel flex flex-col justify-between">
               <div className="space-y-6">
-                <h3 className="text-[11px] font-semibold tracking-[0.26em] uppercase text-gold-light">
+                <h3 className="text-[11px] font-semibold tracking-[0.26em] uppercase text-copper-deep">
                   Tasting Profile
                 </h3>
                 {TASTING_NOTES.map((group) => (
                   <div key={group.category}>
                     <div className="flex items-center gap-2.5 mb-3">
-                      <span className="w-1.5 h-1.5 rounded-full bg-gold" />
-                      <span className="text-[10px] font-semibold tracking-[0.26em] uppercase text-white/75">
+                      <span className="w-1.5 h-1.5 rounded-full bg-copper" />
+                      <span className="text-[10px] font-semibold tracking-[0.26em] uppercase text-ink">
                         {group.category}
                       </span>
                     </div>
@@ -127,7 +127,7 @@ export function SpecsPanel() {
                       {group.notes.map((flavor) => (
                         <span
                           key={flavor}
-                          className="px-3 py-1 rounded-full text-[11px] font-light text-white/70 bg-white/[0.04] border border-white/10"
+                          className="px-3 py-1 rounded-full text-[11px] font-medium text-ink-soft bg-[#f4ece1]/90 border border-ink/[0.09]"
                         >
                           {flavor}
                         </span>
@@ -140,7 +140,7 @@ export function SpecsPanel() {
               <button
                 type="button"
                 onClick={scrollToCTA}
-                className="mt-8 w-full inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full border border-gold/35 bg-gold/10 text-gold-light text-xs font-semibold tracking-[0.2em] uppercase hover:bg-gold hover:text-[#0b0804] transition-all"
+                className="mt-8 w-full inline-flex items-center justify-center gap-2.5 px-6 py-3 rounded-full bg-ink text-[#f7f2ea] text-xs font-semibold tracking-[0.2em] uppercase hover:bg-copper-deep transition-all"
               >
                 Personalize This Bottle
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

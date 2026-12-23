@@ -73,12 +73,12 @@ function GoldenDustMotes() {
     <points ref={pointsRef} geometry={geometry} frustumCulled={false}>
       <pointsMaterial
         map={sprite}
-        size={0.075}
+        size={0.07}
         sizeAttenuation
         transparent
-        opacity={0.55}
+        opacity={0.26}
         depthWrite={false}
-        blending={THREE.AdditiveBlending}
+        blending={THREE.NormalBlending}
       />
     </points>
   );
@@ -148,12 +148,12 @@ export function SceneEnvironment() {
       </DreiEnvironment>
 
       {/* Studio direct lighting */}
-      <ambientLight intensity={0.22} color="#fff5e6" />
+      <ambientLight intensity={0.48} color="#fff7ec" />
 
       <directionalLight
         position={[-4.5, 5.5, 5.0]}
-        intensity={1.8}
-        color="#fff6e8"
+        intensity={1.9}
+        color="#fffaf2"
         castShadow
         shadow-mapSize={[1024, 1024]}
         shadow-camera-near={1}
@@ -165,29 +165,28 @@ export function SceneEnvironment() {
         shadow-bias={-0.0005}
       />
 
-      <directionalLight position={[5.0, 2.5, 2.5]} intensity={0.95} color="#e7cf9a" />
+      <directionalLight position={[5.0, 2.5, 2.5]} intensity={1.05} color="#ecd2bc" />
 
-      {/* Cool silver rim light behind shoulder for crisp separation from obsidian background */}
       <spotLight
         position={[-2.5, 4.2, -4.5]}
-        intensity={22}
+        intensity={18}
         angle={0.55}
         penumbra={0.85}
         distance={14}
         decay={2}
-        color="#f6e6c4"
+        color="#f5e3d0"
       />
 
       <GoldenDustMotes />
 
       <ContactShadows
         position={[0, -2.02, 0]}
-        opacity={0.45}
-        scale={7}
+        opacity={0.36}
+        scale={7.2}
         blur={2.4}
         far={4.5}
         resolution={256}
-        color="#000000"
+        color="#3b2819"
       />
     </>
   );

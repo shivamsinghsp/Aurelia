@@ -11,6 +11,7 @@ import { CraftSection } from '@/components/ui/CraftSection';
 import { SpecsPanel } from '@/components/ui/SpecsPanel';
 import { CustomizerCTA } from '@/components/ui/CustomizerCTA';
 import { Footer } from '@/components/ui/Footer';
+import { StickerBackdrop } from '@/components/ui/StickerBackdrop';
 import { ScrollController } from '@/components/scene/ScrollController';
 import { useSceneStore } from '@/store/scene-store';
 
@@ -31,23 +32,26 @@ export default function HomePage() {
   }, [setReduceMotion]);
 
   return (
-    <div className="relative min-h-screen bg-[#050505]">
-      {/* Fixed full-viewport interactive 3D bottle scene */}
+    <div className="relative min-h-screen bg-[#f4efe6] text-[#211914]">
+      {/* Fixed full-viewport interactive 3D bottle scene on warm parchment studio */}
       <BottleCanvas />
       <ScrollController />
 
-      {/* Fixed glass navigation */}
+      {/* Fixed frosted-paper navigation */}
       <NavBar />
 
-      {/* Scroll narrative floating above the 3D scene — pointer-events pass through open stages */}
+      {/* Scroll narrative with subtle heritage cellar stickers */}
       <main className="relative z-10 pointer-events-none">
-        <Hero />
-        <FeatureStrip />
-        <StorySection />
-        <IngredientsSection />
-        <CraftSection />
-        <SpecsPanel />
-        <CustomizerCTA />
+        <StickerBackdrop />
+        <div className="relative z-10">
+          <Hero />
+          <FeatureStrip />
+          <StorySection />
+          <IngredientsSection />
+          <CraftSection />
+          <SpecsPanel />
+          <CustomizerCTA />
+        </div>
       </main>
 
       <Footer />

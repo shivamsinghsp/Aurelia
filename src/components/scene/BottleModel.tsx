@@ -508,16 +508,16 @@ export function BottleModel({
           onPointerOut={() => onHoverPart(null)}
         >
           <meshPhysicalMaterial
-            color="#f5f1ea"
+            color="#e7ddd0"
             roughness={0.03}
-            metalness={0.06}
+            metalness={0.08}
             ior={1.52}
             reflectivity={1}
             clearcoat={1}
             clearcoatRoughness={0.02}
-            envMapIntensity={1.5}
+            envMapIntensity={1.45}
             transparent
-            opacity={0.08}
+            opacity={0.14}
             depthWrite={false}
           />
         </mesh>
@@ -680,7 +680,7 @@ export function BottleModel({
         </group>
       </group>
 
-      {/* 9. Floating Obsidian Display Plinth + Animated Caustic Projection */}
+      {/* 9. Honed Limestone Display Plinth + Burnished Copper Rim + Cognac Caustic */}
       <group
         ref={plinthGroupRef}
         position={[0, -1.78, 0]}
@@ -688,25 +688,25 @@ export function BottleModel({
       >
         <mesh geometry={geometries.plinthBody} receiveShadow>
           <meshStandardMaterial
-            color="#0b0b0e"
-            roughness={0.32}
-            metalness={0.55}
-            envMapIntensity={0.8}
+            color="#d8cdc0"
+            roughness={0.62}
+            metalness={0.08}
+            envMapIntensity={0.6}
           />
         </mesh>
         <mesh geometry={geometries.plinthTop} position={[0, 0.091, 0]} receiveShadow>
           <meshStandardMaterial
             map={plinthTopTexture}
-            roughness={0.28}
-            metalness={0.62}
-            envMapIntensity={0.9}
+            roughness={0.48}
+            metalness={0.12}
+            envMapIntensity={0.7}
           />
         </mesh>
         <mesh geometry={geometries.plinthRim} position={[0, 0.089, 0]}>
           <meshStandardMaterial
-            color="#c9a248"
-            metalness={0.95}
-            roughness={0.24}
+            color="#a4633e"
+            metalness={0.92}
+            roughness={0.26}
           />
         </mesh>
         <mesh

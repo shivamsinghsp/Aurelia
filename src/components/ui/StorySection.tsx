@@ -21,7 +21,7 @@ const MILESTONES = [
   {
     year: '2024',
     title: 'Hand Bottled',
-    desc: '247 numbered crystal decanters filled, sealed in natural cork, and stamped in gold.',
+    desc: '247 numbered crystal decanters filled, sealed in natural cork, and stamped in copper.',
   },
 ];
 
@@ -51,7 +51,7 @@ export function StorySection() {
       <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left open stage for the 3D bottle */}
         <div className="hidden lg:flex lg:col-span-5 h-[62vh] items-end justify-center pb-4">
-          <p className="text-[10px] tracking-[0.32em] uppercase text-white/40 px-4 py-1.5 rounded-full bg-black/55 border border-white/10 backdrop-blur-md">
+          <p className="text-[10px] font-medium tracking-[0.3em] uppercase text-ink-soft px-4 py-1.5 rounded-full cellar-sticker bg-[#fbf7f0]/88">
             First-Fill French Oak &bull; Cask 047
           </p>
         </div>
@@ -66,13 +66,13 @@ export function StorySection() {
             }}
           >
             <p className="eyebrow-label mb-4">The Journey</p>
-            <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.06] text-white">
-              Twelve Years of <span className="text-gold-shimmer">Patience</span>
+            <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.06] text-ink">
+              Twelve Years of <span className="text-copper-shimmer">Patience</span>
             </h2>
-            <p className="mt-6 text-base font-light text-white/60 leading-[1.8] max-w-xl">
+            <p className="mt-6 text-base font-light text-ink-soft leading-[1.8] max-w-xl">
               Every drop of Aurelia begins in the quiet mist of Speyside. Drawn from
               hand-selected barley and rested undisturbed in French oak barriques, our
-              spirit takes on natural amber brilliance with zero artificial colouring.
+              spirit takes on natural mahogany brilliance with zero artificial colouring.
             </p>
           </div>
 
@@ -80,7 +80,7 @@ export function StorySection() {
             {MILESTONES.map((item, idx) => (
               <div
                 key={item.year}
-                className="relative flex items-start gap-6 p-5 sm:p-6 rounded-2xl glass-panel glass-panel-hover"
+                className="relative flex items-start gap-6 p-5 sm:p-6 rounded-2xl paper-panel paper-panel-hover"
                 style={{
                   opacity: visible ? 1 : 0,
                   transform: visible ? 'translateX(0)' : 'translateX(24px)',
@@ -88,21 +88,21 @@ export function StorySection() {
                 }}
               >
                 <div className="flex-shrink-0 w-20 text-right">
-                  <span className="font-serif text-2xl sm:text-3xl text-white">
+                  <span className="font-serif text-2xl sm:text-3xl text-ink">
                     {item.year}
                   </span>
                 </div>
                 <div className="flex flex-col items-center pt-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-gold shadow-[0_0_12px_rgba(212,175,55,0.65)]" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-copper shadow-[0_0_10px_rgba(158,90,54,0.45)]" />
                   {idx < MILESTONES.length - 1 && (
-                    <span className="w-px h-10 bg-gradient-to-b from-gold/40 to-transparent mt-1.5" />
+                    <span className="w-px h-10 bg-gradient-to-b from-copper/45 to-transparent mt-1.5" />
                   )}
                 </div>
                 <div className="flex-1 pt-0.5">
-                  <p className="text-[11px] font-semibold tracking-[0.26em] uppercase text-gold-light mb-1.5">
+                  <p className="text-[11px] font-semibold tracking-[0.26em] uppercase text-copper-deep mb-1.5">
                     {item.title}
                   </p>
-                  <p className="text-sm font-light text-white/60 leading-relaxed">
+                  <p className="text-sm font-light text-ink-soft leading-relaxed">
                     {item.desc}
                   </p>
                 </div>

@@ -59,10 +59,10 @@ export function CraftSection() {
             }}
           >
             <p className="eyebrow-label mb-4">Anatomy &amp; Craft</p>
-            <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.06] text-white">
-              Craftsmanship in <span className="text-gold-shimmer">Every Layer</span>
+            <h2 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-medium tracking-tight leading-[1.06] text-ink">
+              Craftsmanship in <span className="text-copper-shimmer">Every Layer</span>
             </h2>
-            <p className="mt-5 text-base font-light text-white/60 leading-[1.75] max-w-lg">
+            <p className="mt-5 text-base font-light text-ink-soft leading-[1.75] max-w-lg">
               As you enter this gallery, the Aurelia decanter gently separates into its
               signature components—weighted stopper, natural cork, foil seal, embossed
               label, and thick crystal glass.
@@ -73,7 +73,7 @@ export function CraftSection() {
             {CRAFT_DETAILS.map((item, idx) => (
               <article
                 key={item.num}
-                className="p-6 rounded-2xl glass-panel glass-panel-hover"
+                className="p-6 rounded-2xl paper-panel paper-panel-hover"
                 style={{
                   opacity: visible ? 1 : 0,
                   transform: visible ? 'translateY(0)' : 'translateY(22px)',
@@ -81,12 +81,12 @@ export function CraftSection() {
                 }}
               >
                 <div className="flex items-baseline gap-4 mb-2">
-                  <span className="font-mono text-xs text-gold">{item.num}</span>
-                  <h3 className="text-sm font-semibold tracking-[0.18em] uppercase text-white">
+                  <span className="font-mono text-xs font-semibold text-copper">{item.num}</span>
+                  <h3 className="text-xs font-semibold tracking-[0.2em] uppercase text-ink">
                     {item.title}
                   </h3>
                 </div>
-                <p className="pl-8 text-sm font-light text-white/55 leading-relaxed">
+                <p className="pl-8 text-sm font-light text-ink-soft leading-relaxed">
                   {item.desc}
                 </p>
               </article>
@@ -100,8 +100,8 @@ export function CraftSection() {
               onClick={toggleExploded}
               className={`inline-flex items-center gap-2.5 px-6 py-3 rounded-full text-xs font-semibold tracking-[0.18em] uppercase transition-all ${
                 forceExploded
-                  ? 'bg-gold text-[#0a0804] shadow-[0_0_28px_rgba(212,175,55,0.28)]'
-                  : 'border border-gold/40 bg-gold/10 text-gold-light hover:bg-gold/20'
+                  ? 'bg-ink text-[#f7f2ea] shadow-[0_10px_28px_rgba(33,25,20,0.22)]'
+                  : 'cellar-sticker bg-[#fbf7f0]/92 text-copper-deep border-copper/40 hover:bg-copper hover:text-[#fcf8f2]'
               }`}
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -113,7 +113,7 @@ export function CraftSection() {
             <button
               type="button"
               onClick={triggerCapPop}
-              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full border border-white/15 bg-white/[0.04] text-xs font-medium tracking-[0.18em] uppercase text-white/80 hover:border-white/35 hover:text-white transition-all"
+              className="inline-flex items-center gap-2.5 px-6 py-3 rounded-full cellar-sticker bg-[#fbf7f0]/90 text-xs font-semibold tracking-[0.18em] uppercase text-ink hover:border-copper/45 hover:text-copper-deep transition-all"
             >
               Twist &amp; Pop Cap
             </button>
@@ -122,7 +122,7 @@ export function CraftSection() {
 
         {/* Right open stage for the exploded 3D bottle */}
         <div className="hidden lg:flex lg:col-span-6 h-[68vh] items-end justify-center pb-4">
-          <p className="text-[10px] tracking-[0.3em] uppercase text-white/40 px-4 py-1.5 rounded-full bg-black/55 border border-white/10 backdrop-blur-md">
+          <p className="text-[10px] font-medium tracking-[0.3em] uppercase text-ink-soft px-4 py-1.5 rounded-full cellar-sticker bg-[#fbf7f0]/88">
             Exploded Decanter Inspection
           </p>
         </div>

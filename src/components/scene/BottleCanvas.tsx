@@ -344,8 +344,8 @@ function BottleStage() {
               transition: 'opacity 0.5s ease',
             }}
           >
-            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3 py-1 rounded-full bg-black/75 border border-gold/40 backdrop-blur-md text-[10px] tracking-[0.22em] uppercase text-gold-light">
-              <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3.5 py-1.5 rounded-full bg-[#fbf7f0]/92 border border-copper/40 shadow-[0_8px_20px_rgba(56,36,20,0.12)] backdrop-blur-md text-[10px] font-medium tracking-[0.22em] uppercase text-ink">
+              <span className="w-1.5 h-1.5 rounded-full bg-copper" />
               Weighted Stopper
             </div>
           </Html>
@@ -358,8 +358,8 @@ function BottleStage() {
               transition: 'opacity 0.5s ease 0.1s',
             }}
           >
-            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3 py-1 rounded-full bg-black/75 border border-white/20 backdrop-blur-md text-[10px] tracking-[0.22em] uppercase text-white/80">
-              <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3.5 py-1.5 rounded-full bg-[#fbf7f0]/92 border border-ink/15 shadow-[0_8px_20px_rgba(56,36,20,0.1)] backdrop-blur-md text-[10px] font-medium tracking-[0.22em] uppercase text-ink-soft">
+              <span className="w-1.5 h-1.5 rounded-full bg-copper" />
               Natural Cork
             </div>
           </Html>
@@ -372,9 +372,9 @@ function BottleStage() {
               transition: 'opacity 0.5s ease 0.2s',
             }}
           >
-            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3 py-1 rounded-full bg-black/75 border border-gold/40 backdrop-blur-md text-[10px] tracking-[0.22em] uppercase text-gold-light">
-              <span className="w-1.5 h-1.5 rounded-full bg-gold" />
-              Gold Foil Label
+            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3.5 py-1.5 rounded-full bg-[#fbf7f0]/92 border border-copper/40 shadow-[0_8px_20px_rgba(56,36,20,0.12)] backdrop-blur-md text-[10px] font-medium tracking-[0.22em] uppercase text-ink">
+              <span className="w-1.5 h-1.5 rounded-full bg-copper" />
+              Embossed Label
             </div>
           </Html>
           <Html
@@ -386,8 +386,8 @@ function BottleStage() {
               transition: 'opacity 0.5s ease 0.3s',
             }}
           >
-            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3 py-1 rounded-full bg-black/75 border border-white/20 backdrop-blur-md text-[10px] tracking-[0.22em] uppercase text-white/80">
-              <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+            <div className="hidden lg:flex items-center gap-2 whitespace-nowrap px-3.5 py-1.5 rounded-full bg-[#fbf7f0]/92 border border-ink/15 shadow-[0_8px_20px_rgba(56,36,20,0.1)] backdrop-blur-md text-[10px] font-medium tracking-[0.22em] uppercase text-ink-soft">
+              <span className="w-1.5 h-1.5 rounded-full bg-copper" />
               Heavy Crystal Base
             </div>
           </Html>
@@ -414,7 +414,7 @@ class CanvasErrorBoundary extends React.Component<
     if (this.state.hasError) {
       return (
         <div className="w-full h-full flex items-center justify-center">
-          <div className="w-40 h-72 rounded-t-full rounded-b-xl border border-gold/30 bg-gradient-to-b from-amber-700/30 via-amber-900/40 to-black shadow-[0_0_80px_rgba(212,175,55,0.2)]" />
+          <div className="w-40 h-72 rounded-t-full rounded-b-xl border border-copper/35 bg-gradient-to-b from-[#c88e67]/25 via-[#8f4c28]/35 to-[#2c1910]/45 shadow-[0_24px_60px_rgba(72,40,20,0.2)]" />
         </div>
       );
     }
@@ -438,13 +438,22 @@ export function BottleCanvas() {
       className="fixed inset-0 z-0 overflow-hidden"
       aria-label="Interactive 3D Aurelia Reserve Whisky Bottle"
     >
-      {/* Rich radial obsidian studio backdrop tinted by active cask */}
+      {/* Luminous warm alabaster / cotton-paper studio backdrop tinted softly by cask */}
+      <div
+        className="absolute inset-0 pointer-events-none transition-all duration-1000"
+        style={{
+          background: `radial-gradient(ellipse 52% 62% at 68% 48%, rgba(255, 253, 249, 0.96) 0%, rgba(246, 239, 228, 0.78) 46%, rgba(231, 220, 204, 0.92) 100%)`,
+        }}
+      />
+      {/* Delicate cask-tinted atmospheric blush behind the bottle */}
       <div
         className="absolute inset-0 pointer-events-none transition-opacity duration-1000"
         style={{
-          background: `radial-gradient(ellipse 55% 60% at 68% 48%, ${cask.glowColor}24 0%, rgba(30, 18, 8, 0.25) 42%, rgba(5, 5, 5, 0) 75%), radial-gradient(ellipse 45% 45% at 25% 20%, rgba(212, 175, 55, 0.05) 0%, rgba(5, 5, 5, 0) 70%), #050505`,
+          background: `radial-gradient(ellipse 40% 48% at 68% 52%, ${cask.glowColor}14 0%, transparent 72%), radial-gradient(ellipse 45% 45% at 22% 18%, rgba(158, 90, 54, 0.06) 0%, transparent 70%)`,
         }}
       />
+      {/* Subtle cotton-paper grain overlay */}
+      <div className="paper-grain absolute inset-0 pointer-events-none opacity-[0.07] mix-blend-multiply" />
 
       {/* Interactive WebGL canvas */}
       <CanvasErrorBoundary>
@@ -465,28 +474,28 @@ export function BottleCanvas() {
         </Canvas>
       </CanvasErrorBoundary>
 
-      {/* Soft dark veil for card-grid readability on Features & Ingredients */}
+      {/* Soft parchment veil for crisp card-grid legibility on Features & Ingredients */}
       <div
-        className="absolute inset-0 pointer-events-none bg-[#050505] transition-opacity duration-700"
+        className="absolute inset-0 pointer-events-none bg-[#f4efe6] transition-opacity duration-700"
         style={{ opacity: backdropDim }}
       />
 
-      {/* Subtle hover part tooltip pill */}
+      {/* Subtle hover part tooltip sticker pill */}
       <div
-        className="fixed bottom-7 right-7 z-30 pointer-events-none hidden lg:flex items-center gap-2.5 px-4 py-2 rounded-full bg-black/75 border border-gold/30 backdrop-blur-md text-[11px] tracking-[0.2em] uppercase text-gold-light transition-all duration-300"
+        className="fixed bottom-7 right-7 z-30 pointer-events-none hidden lg:flex items-center gap-2.5 px-4 py-2 rounded-full cellar-sticker bg-[#fbf7f0]/92 border-copper/35 backdrop-blur-md text-[10px] font-semibold tracking-[0.22em] uppercase text-ink transition-all duration-300"
         style={{
           opacity: hoveredPart ? 1 : 0,
           transform: hoveredPart ? 'translateY(0)' : 'translateY(8px)',
         }}
       >
-        <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+        <span className="w-1.5 h-1.5 rounded-full bg-copper" />
         {hoveredPart ?? 'Crystal Decanter'}
       </div>
 
       {/* Subtle initial fade-in indicator (never blocks page) */}
       {!isSceneReady && (
         <div className="absolute inset-0 pointer-events-none flex items-center justify-end pr-[24%]">
-          <div className="w-9 h-9 border border-gold/25 border-t-gold rounded-full animate-spin" />
+          <div className="w-9 h-9 border border-copper/25 border-t-copper rounded-full animate-spin" />
         </div>
       )}
     </div>

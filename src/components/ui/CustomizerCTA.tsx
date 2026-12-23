@@ -32,28 +32,28 @@ export function CustomizerCTA() {
   return (
     <section
       id="cta"
-      className="relative min-h-screen py-28 lg:py-36 px-6 lg:px-10 flex items-center border-t border-white/[0.06]"
+      className="relative min-h-screen py-28 lg:py-36 px-6 lg:px-10 flex items-center border-t border-ink/[0.08]"
     >
       <div className="max-w-7xl mx-auto w-full grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
         {/* Left live 3D configurator */}
         <div className="lg:col-span-6 pointer-events-auto">
           <p className="eyebrow-label mb-4">Bespoke Studio</p>
-          <h2 className="font-serif text-4xl sm:text-5xl font-medium tracking-tight leading-[1.06] text-white">
-            Design Your <span className="text-gold-shimmer">Aurelia</span>
+          <h2 className="font-serif text-4xl sm:text-5xl font-medium tracking-tight leading-[1.06] text-ink">
+            Design Your <span className="text-copper-shimmer">Aurelia</span>
           </h2>
-          <p className="mt-4 text-sm sm:text-base font-light text-white/55 leading-relaxed max-w-lg">
-            Customize the cask expression, stopper metal, foil label, and personal
+          <p className="mt-4 text-sm sm:text-base font-light text-ink-soft leading-relaxed max-w-lg">
+            Customize the cask expression, stopper finish, foil label, and personal
             engraving—every change renders immediately on the 3D decanter.
           </p>
 
-          <div className="mt-8 p-6 sm:p-8 rounded-3xl glass-panel space-y-7">
+          <div className="mt-8 p-6 sm:p-8 rounded-3xl paper-panel space-y-7">
             {/* Cask Expression */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-semibold tracking-[0.26em] uppercase text-white/60">
+                <span className="text-[10px] font-semibold tracking-[0.26em] uppercase text-ink-muted">
                   Cask Expression
                 </span>
-                <span className="text-xs font-serif text-gold-light">{cask.name}</span>
+                <span className="text-xs font-serif font-medium text-copper-deep">{cask.name}</span>
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 {CASK_OPTIONS.map((option) => {
@@ -68,15 +68,15 @@ export function CustomizerCTA() {
                       }}
                       className={`group flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
                         active
-                          ? 'border-gold/60 bg-gold/10'
-                          : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                          ? 'border-copper/60 bg-[#f2e4d8] shadow-[0_4px_14px_rgba(158,90,54,0.12)]'
+                          : 'border-ink/10 bg-[#faf6f0]/80 hover:border-copper/35'
                       }`}
                     >
                       <span
-                        className="w-6 h-6 rounded-full flex-shrink-0 border border-white/25 shadow-inner"
+                        className="w-6 h-6 rounded-full flex-shrink-0 border border-ink/20 shadow-inner"
                         style={{ background: option.swatchColor }}
                       />
-                      <span className="text-[11px] font-medium text-white/85 truncate">
+                      <span className="text-[11px] font-medium text-ink truncate">
                         {option.shortName}
                       </span>
                     </button>
@@ -88,10 +88,10 @@ export function CustomizerCTA() {
             {/* Stopper Finish */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-semibold tracking-[0.26em] uppercase text-white/60">
+                <span className="text-[10px] font-semibold tracking-[0.26em] uppercase text-ink-muted">
                   Stopper Finish
                 </span>
-                <span className="text-xs font-serif text-gold-light">{cap.name}</span>
+                <span className="text-xs font-serif font-medium text-copper-deep">{cap.name}</span>
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 {CAP_OPTIONS.map((option) => {
@@ -106,15 +106,15 @@ export function CustomizerCTA() {
                       }}
                       className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
                         active
-                          ? 'border-gold/60 bg-gold/10'
-                          : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                          ? 'border-copper/60 bg-[#f2e4d8] shadow-[0_4px_14px_rgba(158,90,54,0.12)]'
+                          : 'border-ink/10 bg-[#faf6f0]/80 hover:border-copper/35'
                       }`}
                     >
                       <span
-                        className="w-6 h-6 rounded-full flex-shrink-0 border border-white/25"
+                        className="w-6 h-6 rounded-full flex-shrink-0 border border-ink/20"
                         style={{ background: option.swatchColor }}
                       />
-                      <span className="text-[11px] font-medium text-white/85 truncate">
+                      <span className="text-[11px] font-medium text-ink truncate">
                         {option.name.split(' ')[1] ?? option.name}
                       </span>
                     </button>
@@ -126,10 +126,10 @@ export function CustomizerCTA() {
             {/* Label Theme */}
             <div>
               <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] font-semibold tracking-[0.26em] uppercase text-white/60">
+                <span className="text-[10px] font-semibold tracking-[0.26em] uppercase text-ink-muted">
                   Label Paper
                 </span>
-                <span className="text-xs font-serif text-gold-light">{label.name}</span>
+                <span className="text-xs font-serif font-medium text-copper-deep">{label.name}</span>
               </div>
               <div className="grid grid-cols-3 gap-2.5">
                 {LABEL_THEMES.map((option) => {
@@ -144,15 +144,15 @@ export function CustomizerCTA() {
                       }}
                       className={`flex items-center gap-2.5 p-2.5 rounded-xl border text-left transition-all ${
                         active
-                          ? 'border-gold/60 bg-gold/10'
-                          : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                          ? 'border-copper/60 bg-[#f2e4d8] shadow-[0_4px_14px_rgba(158,90,54,0.12)]'
+                          : 'border-ink/10 bg-[#faf6f0]/80 hover:border-copper/35'
                       }`}
                     >
                       <span
-                        className="w-6 h-6 rounded-full flex-shrink-0 border border-gold/50"
+                        className="w-6 h-6 rounded-full flex-shrink-0 border border-copper/50"
                         style={{ background: option.swatchColor }}
                       />
-                      <span className="text-[11px] font-medium text-white/85 truncate">
+                      <span className="text-[11px] font-medium text-ink truncate">
                         {option.name.split(' ')[0]}
                       </span>
                     </button>
@@ -166,7 +166,7 @@ export function CustomizerCTA() {
               <div className="sm:col-span-2">
                 <label
                   htmlFor="custom-label-name"
-                  className="block text-[10px] font-semibold tracking-[0.26em] uppercase text-white/60 mb-2"
+                  className="block text-[10px] font-semibold tracking-[0.26em] uppercase text-ink-muted mb-2"
                 >
                   Personal Label Name
                 </label>
@@ -180,14 +180,14 @@ export function CustomizerCTA() {
                     setReserved(false);
                   }}
                   placeholder="e.g. Rohan Mehta"
-                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm text-white placeholder:text-white/25 focus:outline-none focus:border-gold/60 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#fcfaf6] border border-ink/15 text-sm text-ink placeholder:text-ink-muted/50 focus:outline-none focus:border-copper/70 transition-colors"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="custom-bottle-number"
-                  className="block text-[10px] font-semibold tracking-[0.26em] uppercase text-white/60 mb-2"
+                  className="block text-[10px] font-semibold tracking-[0.26em] uppercase text-ink-muted mb-2"
                 >
                   Bottle No.
                 </label>
@@ -204,7 +204,7 @@ export function CustomizerCTA() {
                       setReserved(false);
                     }
                   }}
-                  className="w-full px-4 py-2.5 rounded-xl bg-black/50 border border-white/15 text-sm font-mono text-white focus:outline-none focus:border-gold/60 transition-colors"
+                  className="w-full px-4 py-2.5 rounded-xl bg-[#fcfaf6] border border-ink/15 text-sm font-mono text-ink focus:outline-none focus:border-copper/70 transition-colors"
                 />
               </div>
             </div>
@@ -214,17 +214,17 @@ export function CustomizerCTA() {
               <button
                 type="button"
                 onClick={triggerCapPop}
-                className="px-4 py-2 rounded-full border border-white/12 bg-white/[0.04] text-[10px] font-medium tracking-[0.2em] uppercase text-white/75 hover:border-gold/40 hover:text-gold-light transition-all"
+                className="px-4 py-2 rounded-full border border-ink/12 bg-[#fbf7f0] text-[10px] font-semibold tracking-[0.2em] uppercase text-ink-soft hover:border-copper/45 hover:text-copper-deep transition-all"
               >
                 Pop Stopper
               </button>
               <button
                 type="button"
                 onClick={toggleExploded}
-                className={`px-4 py-2 rounded-full border text-[10px] font-medium tracking-[0.2em] uppercase transition-all ${
+                className={`px-4 py-2 rounded-full border text-[10px] font-semibold tracking-[0.2em] uppercase transition-all ${
                   forceExploded
-                    ? 'border-gold/50 bg-gold/15 text-gold-light'
-                    : 'border-white/12 bg-white/[0.04] text-white/75 hover:border-gold/40 hover:text-gold-light'
+                    ? 'border-copper/60 bg-copper text-[#fcf8f2]'
+                    : 'border-ink/12 bg-[#fbf7f0] text-ink-soft hover:border-copper/45 hover:text-copper-deep'
                 }`}
               >
                 {forceExploded ? 'Assemble' : 'Explode'}
@@ -232,19 +232,19 @@ export function CustomizerCTA() {
               <button
                 type="button"
                 onClick={triggerResetView}
-                className="px-4 py-2 rounded-full border border-white/12 bg-white/[0.04] text-[10px] font-medium tracking-[0.2em] uppercase text-white/75 hover:border-white/30 hover:text-white transition-all"
+                className="px-4 py-2 rounded-full border border-ink/12 bg-[#fbf7f0] text-[10px] font-semibold tracking-[0.2em] uppercase text-ink-soft hover:border-ink/35 hover:text-ink transition-all"
               >
                 Reset Angle
               </button>
             </div>
 
             {/* Reserve CTA */}
-            <div className="pt-2 border-t border-white/[0.08]">
+            <div className="pt-2 border-t border-ink/[0.08]">
               {!reserved ? (
                 <button
                   type="button"
                   onClick={() => setReserved(true)}
-                  className="w-full inline-flex items-center justify-center gap-3 py-4 rounded-full bg-gold text-[#0b0804] text-xs font-semibold tracking-[0.22em] uppercase hover:bg-gold-light transition-all shadow-[0_12px_40px_rgba(212,175,55,0.28)]"
+                  className="w-full inline-flex items-center justify-center gap-3 py-4 rounded-full bg-ink text-[#f7f2ea] text-xs font-semibold tracking-[0.22em] uppercase hover:bg-copper-deep transition-all shadow-[0_12px_32px_rgba(33,25,20,0.2)]"
                 >
                   Reserve Bottle No. {String(customization.bottleNumber).padStart(3, '0')}
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -252,11 +252,11 @@ export function CustomizerCTA() {
                   </svg>
                 </button>
               ) : (
-                <div className="p-4 rounded-2xl border border-gold/40 bg-gold/10 text-center">
-                  <p className="text-xs font-semibold tracking-[0.2em] uppercase text-gold-light">
+                <div className="p-4 rounded-2xl border border-copper/40 bg-[#f2e5d9] text-center">
+                  <p className="text-xs font-semibold tracking-[0.2em] uppercase text-copper-deep">
                     Allocation Preview Saved
                   </p>
-                  <p className="mt-1.5 text-xs font-light text-white/75">
+                  <p className="mt-1.5 text-xs font-light text-ink-soft">
                     {cask.name} &bull; {cap.name} &bull; {label.name} &bull; No.{' '}
                     {String(customization.bottleNumber).padStart(3, '0')} / 247
                     {customization.customName.trim()
@@ -265,7 +265,7 @@ export function CustomizerCTA() {
                   </p>
                 </div>
               )}
-              <p className="mt-4 text-center text-[10px] tracking-[0.28em] uppercase text-white/35">
+              <p className="mt-4 text-center text-[10px] font-medium tracking-[0.28em] uppercase text-ink-muted">
                 Release No. VII &bull; 247 Bottles &bull; Individually Numbered
               </p>
             </div>
@@ -274,8 +274,8 @@ export function CustomizerCTA() {
 
         {/* Right open stage for the live personalized 3D bottle */}
         <div className="hidden lg:flex lg:col-span-6 h-[68vh] items-end justify-center pb-4">
-          <div className="pointer-events-auto inline-flex items-center gap-3 px-4 py-2 rounded-full bg-black/55 border border-gold/25 backdrop-blur-md text-[10px] tracking-[0.24em] uppercase text-gold-light/85">
-            <span className="w-1.5 h-1.5 rounded-full bg-gold" />
+          <div className="pointer-events-auto inline-flex items-center gap-3 px-4 py-2 rounded-full cellar-sticker bg-[#fbf7f0]/90 text-[10px] font-medium tracking-[0.24em] uppercase text-ink-soft">
+            <span className="w-1.5 h-1.5 rounded-full bg-copper" />
             Live 3D Preview &bull; Drag to inspect front &amp; back
           </div>
         </div>

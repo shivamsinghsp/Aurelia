@@ -68,7 +68,7 @@ export function FeatureStrip() {
     <section
       ref={sectionRef}
       id="features"
-      className="relative py-28 lg:py-36 px-6 lg:px-10 border-y border-white/[0.06]"
+      className="relative py-28 lg:py-36 px-6 lg:px-10 border-y border-ink/[0.08]"
     >
       <div className="max-w-7xl mx-auto">
         <div
@@ -79,10 +79,10 @@ export function FeatureStrip() {
           }}
         >
           <p className="eyebrow-label mb-4">Pillars of Excellence</p>
-          <h2 className="font-serif text-4xl md:text-5xl font-medium tracking-tight text-white">
+          <h2 className="font-serif text-4xl md:text-5xl font-medium tracking-tight text-ink">
             Four Pillars, One Promise
           </h2>
-          <p className="mt-4 text-sm sm:text-base font-light text-white/50 leading-relaxed">
+          <p className="mt-4 text-sm sm:text-base font-light text-ink-soft leading-relaxed">
             Every decision from grain to glass follows the unhurried rhythm of traditional whisky making.
           </p>
         </div>
@@ -91,23 +91,23 @@ export function FeatureStrip() {
           {FEATURES.map((item, index) => (
             <article
               key={item.num}
-              className="group relative p-8 rounded-2xl glass-panel glass-panel-hover"
+              className="group relative p-8 rounded-2xl paper-panel paper-panel-hover"
               style={{
                 opacity: visible ? 1 : 0,
                 transform: visible ? 'translateY(0)' : 'translateY(28px)',
                 transition: `opacity 0.7s ease ${index * 100}ms, transform 0.7s ease ${index * 100}ms, border-color 0.4s ease, box-shadow 0.4s ease`,
               }}
             >
-              <span className="absolute top-6 right-6 font-serif text-3xl text-white/[0.07] group-hover:text-gold/25 transition-colors">
+              <span className="absolute top-6 right-6 font-serif text-3xl text-ink/[0.09] group-hover:text-copper/35 transition-colors">
                 {item.num}
               </span>
-              <div className="w-12 h-12 rounded-xl border border-gold/25 bg-gold/[0.06] flex items-center justify-center text-gold-light mb-7 group-hover:border-gold/50 transition-colors">
+              <div className="w-12 h-12 rounded-xl border border-copper/25 bg-[#f2e7de]/75 flex items-center justify-center text-copper-deep mb-7 group-hover:border-copper/55 transition-colors">
                 {item.icon}
               </div>
-              <h3 className="text-sm font-semibold tracking-[0.2em] uppercase text-white mb-3">
+              <h3 className="text-xs font-semibold tracking-[0.22em] uppercase text-ink mb-3">
                 {item.title}
               </h3>
-              <p className="text-sm font-light text-white/55 leading-relaxed">
+              <p className="text-sm font-light text-ink-soft leading-relaxed">
                 {item.description}
               </p>
             </article>
